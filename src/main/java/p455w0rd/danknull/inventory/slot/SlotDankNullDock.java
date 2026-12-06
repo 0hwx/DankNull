@@ -8,9 +8,6 @@ import net.minecraft.item.ItemStack;
 import p455w0rd.danknull.inventory.DankNullHandler;
 import p455w0rd.danknull.util.inv.IItemHandler;
 
-/**
- * @author p455w0rd
- */
 public class SlotDankNullDock extends SlotDankNull {
 
     private final int cachedIndex;
@@ -20,9 +17,6 @@ public class SlotDankNullDock extends SlotDankNull {
         cachedIndex = index;
     }
 
-    /**
-     * Helper fnct to get the stack in the slot.
-     */
     @Override
     @Nonnull
     public ItemStack getStack() {
@@ -33,11 +27,6 @@ public class SlotDankNullDock extends SlotDankNull {
         return (DankNullHandler) getItemHandler();
     }
 
-    // Override if your IItemHandler does not implement IItemHandlerModifiable
-
-    /**
-     * Helper method to put a stack in the slot.
-     */
     @Override
     public void putStack(@Nonnull final ItemStack stack) {
         getDankNullHandler().setStackInSlot(cachedIndex, stack);
@@ -56,18 +45,11 @@ public class SlotDankNullDock extends SlotDankNull {
         return maxInput - remainder.stackSize;
     }
 
-    /**
-     * Return whether this slot's stack can be taken from this slot.
-     */
     @Override
     public boolean canTakeStack(final EntityPlayer playerIn) {
         return getDankNullHandler().extractItemIngoreExtractionMode(cachedIndex, 1, true) != null;
     }
 
-    /**
-     * Decrease the size of the stack in slot (first int arg) by the amount of the second int arg. Returns the new
-     * stack.
-     */
     @Override
     @Nonnull
     public ItemStack decrStackSize(final int amount) {
