@@ -45,9 +45,6 @@ import p455w0rd.danknull.util.ReadableNumberConverter;
 import p455w0rd.danknull.util.inv.ClickType;
 import yalter.mousetweaks.api.MouseTweaksIgnore;
 
-/**
- * @author p455w0rd
- */
 @MouseTweaksIgnore
 public class GuiDankNull extends GuiContainer {
 
@@ -124,16 +121,15 @@ public class GuiDankNull extends GuiContainer {
                 .drawString("=" + StatCollector.translateToLocal("dn.selected.desc"), xSize - 64, 6, fontColor);
         }
         GL11.glPushMatrix();
-        // Draw the top "Selected" indicator box
+
         if (dankNullHandler.getSelected() > -1) {
             drawSelectionBox(xSize);
         }
 
-        // Draw the highlight around the actual slot in the grid
         int selectedIndex = dankNullHandler.getSelected();
         if (selectedIndex != -1) {
             Slot selectedSlot = getSlotByIndex(selectedIndex);
-            // If the selected slot is empty, find the fallback highlight
+
             if (selectedSlot == null || !selectedSlot.getHasStack()) {
                 selectedSlot = findFallbackSlot(selectedIndex);
             }
@@ -150,7 +146,7 @@ public class GuiDankNull extends GuiContainer {
 
     @Override
     protected void drawGuiContainerBackgroundLayer(float partialTicks, int mouseX, int mouseY) {
-        GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F); // Correct for 1.7.10
+        GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
         mc.getTextureManager()
             .bindTexture(backgroundTexture);
         this.drawTexturedModalRect(guiLeft, guiTop, 0, 0, xSize, ySize);
@@ -174,29 +170,24 @@ public class GuiDankNull extends GuiContainer {
         drawGradientRect(x - 1, y + 16, x + 17, y + 17, selectedBoxColor, selectedBoxColor);
     }
 
-    /**
-     * In 1.7.10, func_146977_a is the internal method for "drawSlot".
-     * By overriding this, we don't need a loop in drawScreen at all.
-     */
     @Override
     public void func_146977_a(Slot slot) {
         if (slot instanceof SlotDankNull) {
-            // Run your custom Dank/Null logic
+
             this.drawDankNullSlot(slot);
         } else {
-            // Run vanilla logic for normal player slots
+
             super.func_146977_a(slot);
         }
     }
 
-    // Helper to find the first available slot to highlight if selected is empty
     private Slot findFallbackSlot(int startIndex) {
-        // Search backwards
+
         for (int i = startIndex; i >= 0; i--) {
             Slot s = getSlotByIndex(i);
             if (s != null && s.getHasStack()) return s;
         }
-        // Search forwards
+
         int maxSlots = tier.getNumRows() * 9;
         for (int i = 0; i < maxSlots; i++) {
             Slot s = getSlotByIndex(i);
@@ -364,7 +355,6 @@ public class GuiDankNull extends GuiContainer {
 
         Slot hoveredSlot = this.getSlotAtPosition(mouseX, mouseY);
 
-        // check if it is a valid DankNull slot and has an item
         boolean validSlot = hoveredSlot instanceof SlotDankNull && hoveredSlot.getHasStack();
 
         if (validSlot && mouseButton == 0) {
@@ -373,14 +363,13 @@ public class GuiDankNull extends GuiContainer {
             IPacket syncPacket = null;
             int index = hoveredSlot.getSlotIndex();
 
-            // Check P Key
             if (!isDock() && Keyboard.isKeyDown(Keyboard.KEY_P)) {
                 ItemPlacementMode nextMode = handler.getNextPlacementMode(index, true);
                 handler.setPlacementMode(index, nextMode);
                 syncPacket = new CChangeMode(nextMode, index);
                 shouldSync = true;
             }
-            // Check O Key
+
             else if (Keyboard.isKeyDown(Keyboard.KEY_O)) {
                 boolean newState = !handler.isOre(index);
                 handler.setOre(index, newState);
@@ -389,14 +378,14 @@ public class GuiDankNull extends GuiContainer {
                     index);
                 shouldSync = true;
             }
-            // Check Ctrl (Extraction)
+
             else if (isCtrlKeyDown() && !isAltKeyDown() && !isShiftKeyDown()) {
                 ItemExtractionMode nextMode = handler.getNextExtractionMode(index, true);
                 handler.setExtractionMode(index, nextMode);
                 syncPacket = new CChangeMode(nextMode, index);
                 shouldSync = true;
             }
-            // Check Alt (Selection)
+
             else if (isAltKeyDown()) {
                 if (index >= 0) {
                     handler.setSelected(index);
@@ -405,32 +394,25 @@ public class GuiDankNull extends GuiContainer {
                 }
             }
 
-            // If we did a custom action...
             if (shouldSync) {
                 if (syncPacket != null) {
                     NetworkHandler.sendToServer(syncPacket);
                 }
                 inventorySlots.detectAndSendChanges();
-                // Play a click sound (since we are cancelling the default click)
+
                 this.mc.getSoundHandler()
                     .playSound(PositionedSoundRecord.func_147674_a(new ResourceLocation("gui.button.press"), 1.0F));
 
-                // Do NOT call super.mouseClicked()
-                // This prevents the game from picking up the item.
                 return;
             }
         }
 
-        // Ctrl+Shift+Click is the explicit full-stack transfer gesture. Pass a private
-        // dragType marker through the normal container click packet so the server can
-        // distinguish it from ordinary Shift+Click (which is capped at 64).
         if (hoveredSlot instanceof SlotDankNull && mouseButton == 0
             && isShiftKeyDown() && isCtrlKeyDown() && !isAltKeyDown()) {
             handleMouseClick(hoveredSlot, hoveredSlot.slotNumber, 2, ClickType.QUICK_MOVE.toNumber());
             return;
         }
 
-        // If no custom keys were pressed, let the game handle the normal click (pickup item)
         super.mouseClicked(mouseX, mouseY, mouseButton);
     }
 
@@ -438,11 +420,6 @@ public class GuiDankNull extends GuiContainer {
         return Keyboard.isKeyDown(Keyboard.KEY_LMENU) || Keyboard.isKeyDown(Keyboard.KEY_RMENU);
     }
 
-    /**
-     * Vanilla tooltip path. When NEI is loaded, NEI draws the tooltip and NEITooltipHandler calls
-     * {@link #appendDankNullLines} to add our lines, so nothing is drawn here. Drawing in both places is what made
-     * the tooltip flicker.
-     */
     @Override
     protected void renderToolTip(final ItemStack stack, final int x, final int y) {
         if (stack == null) return;
@@ -470,19 +447,15 @@ public class GuiDankNull extends GuiContainer {
             x,
             y,
             dankNullHandler.getTier()
-                .getHexColor(true), // top/left border
+                .getHexColor(true),
             dankNullHandler.getTier()
-                .getHexColor(false)); // bottom/right border
+                .getHexColor(false));
     }
 
-    /** Inserts at the index, or at the end if the list is shorter than expected. */
     private static void insertLine(List<String> list, int index, String line) {
         list.add(Math.min(Math.max(index, 0), list.size()), line);
     }
 
-    /**
-     * Adds the dank/null lines (modes, hints, ore dict) to an existing tooltip list. Does not draw anything.
-     */
     public void appendDankNullLines(final List<String> list, final Slot s, final ItemStack stack) {
         if (!(s instanceof SlotDankNull) || !s.getHasStack()) return;
 
