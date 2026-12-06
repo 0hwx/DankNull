@@ -106,10 +106,6 @@ public class DankNullHandler extends ItemStackHandler {
         return tier;
     }
 
-    /**
-     * Extracts respecting the slot's extraction mode (keep 1, keep 16, etc). Used by pipes, hoppers and the
-     * item handler API. The GUI uses {@link #extractItemIngoreExtractionMode} instead.
-     */
     @Nullable
     @Override
     public ItemStack extractItem(int slot, int amount, boolean simulate) {
@@ -120,10 +116,8 @@ public class DankNullHandler extends ItemStackHandler {
         if (existing == null) return null;
 
         int keep = getExtractionMode(slot).getNumberToKeep();
-        if (keep == Integer.MAX_VALUE) return null; // KEEP_ALL, never extract
+        if (keep == Integer.MAX_VALUE) return null;
 
-        // If the stack is at or below the keep amount nothing can leave. Without this check toExtract goes
-        // negative and the stack would grow instead of shrink.
         int available = existing.stackSize - keep;
         if (available <= 0) return null;
 
@@ -169,10 +163,8 @@ public class DankNullHandler extends ItemStackHandler {
     public void updateSelectedSlot() {
         int sel = getSelected();
 
-        // Already valid
         if (sel >= 0 && getStackInSlot(sel) != null) return;
 
-        // Pick first non-null stack
         for (int i = 0; i < getSlots(); i++) {
             if (getStackInSlot(i) != null) {
                 setSelected(i);
@@ -180,11 +172,9 @@ public class DankNullHandler extends ItemStackHandler {
             }
         }
 
-        // Nothing found
         setSelected(-1);
     }
 
-    // this is to be used with ISidedInventory only
     public void setInventorySlotContents(int slot, ItemStack stack) {
         validateSlotIndex(slot);
 
@@ -264,7 +254,7 @@ public class DankNullHandler extends ItemStackHandler {
             ItemStack s = getStackInSlot(i);
             if (s != null && s.getItem() instanceof ItemBlock) slots.add(i);
         }
-        // Collections.sort(slots); to check if it's need because it was used be for the refactor
+
         return slots;
     }
 
@@ -383,10 +373,10 @@ public class DankNullHandler extends ItemStackHandler {
                 ItemStack loadedStack = ItemStack.loadItemStackFromNBT(itemTags);
                 if (loadedStack != null) {
                     if (itemTags.hasKey("DankCount", Constants.NBT.TAG_INT)) {
-                        // New saves
+
                         loadedStack.stackSize = itemTags.getInteger("DankCount");
                     } else if (itemTags.hasKey("Count", Constants.NBT.TAG_INT)) {
-                        // Migrate old saves
+
                         loadedStack.stackSize = itemTags.getInteger("Count");
                     }
                 }
@@ -446,7 +436,6 @@ public class DankNullHandler extends ItemStackHandler {
         public static final String PLACEMENT_MODE = "PlacementModes";
         public static final String LOCKED = "Locked";
 
-        // for the tile
         public static final String BLOCKENTITYTAG = "BlockEntityTag";
         public static final String DOCKEDSTACK = "DankNullStack";
     }
