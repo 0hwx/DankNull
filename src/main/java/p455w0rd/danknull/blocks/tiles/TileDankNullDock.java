@@ -18,7 +18,6 @@ public class TileDankNullDock extends TileEntity implements ISidedInventory {
 
     private DankNullHandler cachedHandler;
 
-    // the Dank inventory
     private final ItemStackHandler inventory = new ItemStackHandler(1) {
 
         @Override
@@ -28,7 +27,7 @@ public class TileDankNullDock extends TileEntity implements ISidedInventory {
 
         @Override
         public int getSlotLimit(int slot) {
-            return 1; // Only allow one item
+            return 1;
         }
     };
 
@@ -59,7 +58,7 @@ public class TileDankNullDock extends TileEntity implements ISidedInventory {
 
     public void setDankNull(ItemStack stack) {
         inventory.setStackInSlot(0, stack);
-        cachedHandler = null; // force rebuild
+        cachedHandler = null;
         markDirty();
     }
 
@@ -95,10 +94,6 @@ public class TileDankNullDock extends TileEntity implements ISidedInventory {
         return handler.getStackInSlot(slotIn);
     }
 
-    /**
-     * Automation path (hoppers, pipes). This respects the slot's extraction mode so "keep 1" actually keeps 1. The
-     * GUI slot (SlotDankNullDock) intentionally bypasses the mode and does not go through here.
-     */
     @Override
     public ItemStack decrStackSize(int slot, int amount) {
         DankNullHandler handler = getDankHandler();
@@ -121,8 +116,6 @@ public class TileDankNullDock extends TileEntity implements ISidedInventory {
         DankNullHandler handler = getDankHandler();
         if (handler == null || worldObj.isRemote) return;
 
-        // Some pipe code shrinks a stack by calling this directly instead of decrStackSize. Refuse any shrink that
-        // would take the slot below its keep threshold.
         ItemStack current = handler.getStackInSlot(slot);
         int newSize = stack == null ? 0 : stack.stackSize;
         if (current != null && newSize < current.stackSize
@@ -157,7 +150,7 @@ public class TileDankNullDock extends TileEntity implements ISidedInventory {
     @Override
     public void markDirty() {
         super.markDirty();
-        if (worldObj != null) { // Shouldn't be null
+        if (worldObj != null) {
             worldObj.markBlockRangeForRenderUpdate(
                 this.xCoord,
                 this.yCoord,
