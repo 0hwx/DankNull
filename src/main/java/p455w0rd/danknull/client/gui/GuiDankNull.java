@@ -31,8 +31,10 @@ import org.lwjgl.opengl.GL12;
 import p455w0rd.danknull.api.DankNullItemModes.ItemExtractionMode;
 import p455w0rd.danknull.api.DankNullItemModes.ItemPlacementMode;
 import p455w0rd.danknull.api.DankNullTier;
+import p455w0rd.danknull.client.KeyBindings;
 import p455w0rd.danknull.init.ModConfig;
 import p455w0rd.danknull.init.ModConfig.Options;
+import p455w0rd.danknull.integration.Mods;
 import p455w0rd.danknull.inventory.DankNullHandler;
 import p455w0rd.danknull.inventory.container.ContainerDankNull;
 import p455w0rd.danknull.inventory.slot.SlotDankNull;
@@ -44,14 +46,15 @@ import p455w0rd.danknull.util.ReadableNumberConverter;
 import p455w0rd.danknull.util.inv.ClickType;
 import yalter.mousetweaks.api.MouseTweaksIgnore;
 
-/**
- * @author p455w0rd
- */
 @MouseTweaksIgnore
 public class GuiDankNull extends GuiContainer {
 
+    private static final long DOUBLE_CLICK_MS = 250L;
+
     private final DankNullTier tier;
     private ResourceLocation backgroundTexture;
+    private Slot lastShiftClickSlot;
+    private long lastShiftClickTime;
 
     public GuiDankNull(final ContainerDankNull c) {
         super(c);
@@ -123,16 +126,15 @@ public class GuiDankNull extends GuiContainer {
                 .drawString("=" + StatCollector.translateToLocal("dn.selected.desc"), xSize - 64, 6, fontColor);
         }
         GL11.glPushMatrix();
-        // Draw the top "Selected" indicator box
+
         if (dankNullHandler.getSelected() > -1) {
             drawSelectionBox(xSize);
         }
 
-        // Draw the highlight around the actual slot in the grid
         int selectedIndex = dankNullHandler.getSelected();
         if (selectedIndex != -1) {
             Slot selectedSlot = getSlotByIndex(selectedIndex);
-            // If the selected slot is empty, find the fallback highlight
+
             if (selectedSlot == null || !selectedSlot.getHasStack()) {
                 selectedSlot = findFallbackSlot(selectedIndex);
             }
@@ -149,7 +151,7 @@ public class GuiDankNull extends GuiContainer {
 
     @Override
     protected void drawGuiContainerBackgroundLayer(float partialTicks, int mouseX, int mouseY) {
-        GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F); // Correct for 1.7.10
+        GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
         mc.getTextureManager()
             .bindTexture(backgroundTexture);
         this.drawTexturedModalRect(guiLeft, guiTop, 0, 0, xSize, ySize);
@@ -173,29 +175,24 @@ public class GuiDankNull extends GuiContainer {
         drawGradientRect(x - 1, y + 16, x + 17, y + 17, selectedBoxColor, selectedBoxColor);
     }
 
-    /**
-     * In 1.7.10, func_146977_a is the internal method for "drawSlot".
-     * By overriding this, we don't need a loop in drawScreen at all.
-     */
     @Override
     public void func_146977_a(Slot slot) {
         if (slot instanceof SlotDankNull) {
-            // Run your custom Dank/Null logic
+
             this.drawDankNullSlot(slot);
         } else {
-            // Run vanilla logic for normal player slots
+
             super.func_146977_a(slot);
         }
     }
 
-    // Helper to find the first available slot to highlight if selected is empty
     private Slot findFallbackSlot(int startIndex) {
-        // Search backwards
+
         for (int i = startIndex; i >= 0; i--) {
             Slot s = getSlotByIndex(i);
             if (s != null && s.getHasStack()) return s;
         }
-        // Search forwards
+
         int maxSlots = tier.getNumRows() * 9;
         for (int i = 0; i < maxSlots; i++) {
             Slot s = getSlotByIndex(i);
@@ -363,8 +360,8 @@ public class GuiDankNull extends GuiContainer {
 
         Slot hoveredSlot = this.getSlotAtPosition(mouseX, mouseY);
 
-        // check if it is a valid DankNull slot and has an item
         boolean validSlot = hoveredSlot instanceof SlotDankNull && hoveredSlot.getHasStack();
+        boolean selectHeld = KeyBindings.isHeld(KeyBindings.selectSlot);
 
         if (validSlot && mouseButton == 0) {
             DankNullHandler handler = getDankNullHandler();
@@ -372,34 +369,30 @@ public class GuiDankNull extends GuiContainer {
             IPacket syncPacket = null;
             int index = hoveredSlot.getSlotIndex();
 
-            // Check P Key
             if (!isDock() && Keyboard.isKeyDown(Keyboard.KEY_P)) {
                 ItemPlacementMode nextMode = handler.getNextPlacementMode(index, true);
                 handler.setPlacementMode(index, nextMode);
                 syncPacket = new CChangeMode(nextMode, index);
                 shouldSync = true;
             }
-            // Check O Key
+
             else if (Keyboard.isKeyDown(Keyboard.KEY_O)) {
                 boolean newState = !handler.isOre(index);
                 handler.setOre(index, newState);
-                // syncPacket = new CChangeMode(newState ? CChangeMode.ChangeType.ORE_OFF :
-                // CChangeMode.ChangeType.ORE_ON, index); this is how it was original, will check later to see if it
-                // broken
                 syncPacket = new CChangeMode(
                     newState ? CChangeMode.ChangeType.ORE_ON : CChangeMode.ChangeType.ORE_OFF,
                     index);
                 shouldSync = true;
             }
-            // Check Ctrl (Extraction)
-            else if (isCtrlKeyDown() && !isAltKeyDown()) {
+
+            else if (KeyBindings.isHeld(KeyBindings.extractionMode) && !selectHeld && !isShiftKeyDown()) {
                 ItemExtractionMode nextMode = handler.getNextExtractionMode(index, true);
                 handler.setExtractionMode(index, nextMode);
                 syncPacket = new CChangeMode(nextMode, index);
                 shouldSync = true;
             }
-            // Check Alt (Selection)
-            else if (isAltKeyDown() && !isCtrlKeyDown()) {
+
+            else if (selectHeld) {
                 if (index >= 0) {
                     handler.setSelected(index);
                     syncPacket = new CChangeMode(CChangeMode.ChangeType.SELECTED, index);
@@ -407,34 +400,53 @@ public class GuiDankNull extends GuiContainer {
                 }
             }
 
-            // 4. If we did a custom action...
             if (shouldSync) {
                 if (syncPacket != null) {
                     NetworkHandler.sendToServer(syncPacket);
                 }
                 inventorySlots.detectAndSendChanges();
-                // Play a click sound (since we are cancelling the default click)
+
                 this.mc.getSoundHandler()
                     .playSound(PositionedSoundRecord.func_147674_a(new ResourceLocation("gui.button.press"), 1.0F));
 
-                // Do NOT call super.mouseClicked()
-                // This prevents the game from picking up the item.
                 return;
             }
         }
 
-        // If no custom keys were pressed, let the game handle the normal click (pickup item)
+        if (hoveredSlot instanceof SlotDankNull && mouseButton == 0
+            && isShiftKeyDown()
+            && !isCtrlKeyDown()
+            && !selectHeld) {
+            long now = Minecraft.getSystemTime();
+            boolean doubleClick = hoveredSlot == lastShiftClickSlot && now - lastShiftClickTime <= DOUBLE_CLICK_MS;
+            if (doubleClick) {
+                lastShiftClickSlot = null;
+                lastShiftClickTime = 0L;
+                if (hoveredSlot.getHasStack()) {
+                    handleMouseClick(hoveredSlot, hoveredSlot.slotNumber, 3, ClickType.QUICK_MOVE.toNumber());
+                    return;
+                }
+            } else {
+                lastShiftClickSlot = hoveredSlot;
+                lastShiftClickTime = now;
+            }
+        }
+
+        if (hoveredSlot instanceof SlotDankNull && mouseButton == 0
+            && isShiftKeyDown()
+            && isCtrlKeyDown()
+            && !selectHeld) {
+            handleMouseClick(hoveredSlot, hoveredSlot.slotNumber, 2, ClickType.QUICK_MOVE.toNumber());
+            return;
+        }
+
         super.mouseClicked(mouseX, mouseY, mouseButton);
     }
 
-    public static boolean isAltKeyDown() {
-        return Keyboard.isKeyDown(Keyboard.KEY_LMENU) || Keyboard.isKeyDown(Keyboard.KEY_RMENU);
-    }
-
-    // add chisel and thaumcraft
     @Override
     protected void renderToolTip(final ItemStack stack, final int x, final int y) {
         if (stack == null) return;
+        if (Mods.NEI.isLoaded()) return;
 
         List<String> list = stack.getTooltip(Minecraft.getMinecraft().thePlayer, mc.gameSettings.advancedItemTooltips);
 
@@ -449,110 +461,108 @@ public class GuiDankNull extends GuiContainer {
             }
         }
 
-        final Slot s = getSlotAtPosition(x, y);
+        appendDankNullLines(list, getSlotAtPosition(x, y), stack);
+
         final DankNullHandler dankNullHandler = getDankNullHandler();
-        if (s instanceof SlotDankNull && s.getHasStack()) {
-            final boolean showOreDictMessage = ModConfig.isOreDictBlacklistEnabled()
-                && !ModConfig.isItemOreDictBlacklisted(s.getStack())
-                || ModConfig.isOreDictWhitelistEnabled() && ModConfig.isItemOreDictWhitelisted(s.getStack())
-                || !ModConfig.isOreDictBlacklistEnabled() && !ModConfig.isOreDictWhitelistEnabled();
-            final ItemExtractionMode extractMode = dankNullHandler.getExtractionMode(s.getSlotIndex());
-            final ItemPlacementMode placementMode = dankNullHandler.getPlacementMode(s.getSlotIndex());
-            final Block selectedBlock = Block.getBlockFromItem(stack.getItem());
-            final boolean isSelectedStackABlock = selectedBlock != null && selectedBlock != Blocks.air;
-            if (extractMode != null) {
-                list.add(1, StatCollector.translateToLocal("dn.extract_mode.desc") + ": " + extractMode.getTooltip());
-            }
-
-            list.add(
-                2,
-                EnumChatFormatting.GRAY + ""
-                    + EnumChatFormatting.ITALIC
-                    + "  "
-                    + StatCollector.translateToLocal("dn.ctrl_click_change.desc"));
-            if (!isDock() && isSelectedStackABlock) {
-                list.add(
-                    2,
-                    EnumChatFormatting.GRAY + ""
-                        + EnumChatFormatting.ITALIC
-                        + "  "
-                        + StatCollector.translateToLocal("dn.p_click_toggle.desc"));
-            }
-            if (dankNullHandler.getSelected() != s.getSlotIndex()) {
-                list.add(
-                    3,
-                    EnumChatFormatting.GRAY + ""
-                        + EnumChatFormatting.ITALIC
-                        + "  "
-                        + StatCollector.translateToLocal("dn.alt_click_set.desc"));
-            }
-            if (!isDock() && placementMode != null && isSelectedStackABlock) {
-                list.add(
-                    1,
-                    StatCollector.translateToLocal("dn.placement_mode.desc") + ": "
-                        + placementMode.getTooltip()
-                            .replace(
-                                StatCollector.translateToLocal("dn.extract.desc")
-                                    .toLowerCase(Locale.ENGLISH),
-                                StatCollector.translateToLocal("dn.place.desc")
-                                    .toLowerCase(Locale.ENGLISH))
-                            .replace(
-                                StatCollector.translateToLocal("dn.extract.desc"),
-                                StatCollector.translateToLocal("dn.place.desc")));
-            }
-            if (showOreDictMessage) {
-                final String oreDictMode = dankNullHandler.isOre(s.getSlotIndex())
-                    ? StatCollector.translateToLocal("dn.enabled.desc")
-                    : StatCollector.translateToLocal("dn.disabled.desc");
-                final boolean oreDicted = OreDictionary.getOreIDs(s.getStack()).length > 0;
-                int lineOffset = 0;
-                if (oreDicted) {
-                    list.add(2, StatCollector.translateToLocal("dn.ore_dictionary.desc") + ": " + oreDictMode);
-                    final List<String> oreNames = DankUtils.getOreNames(stack);
-                    if (oreNames.size() > 0 && GuiScreen.isShiftKeyDown()) {
-                        list.add(
-                            3,
-                            "" + EnumChatFormatting.YELLOW
-                                + EnumChatFormatting.UNDERLINE
-                                + EnumChatFormatting.BOLD
-                                + " Enabled OreDict Conversions: ");
-                    }
-                    if (GuiScreen.isShiftKeyDown()) {
-                        for (int i = 0; i < oreNames.size(); i++) {
-                            lineOffset = 5 + i;
-                            list.add(
-                                4 + i,
-                                "" + EnumChatFormatting.GRAY + EnumChatFormatting.ITALIC + "   - " + oreNames.get(i));
-                        }
-                    }
-                }
-                if (oreDicted) {
-                    list.add(
-                        GuiScreen.isShiftKeyDown() ? lineOffset + 1 : 4,
-                        EnumChatFormatting.GRAY + ""
-                            + EnumChatFormatting.ITALIC
-                            + "  "
-                            + StatCollector.translateToLocal("dn.o_click_toggle.desc"));
-                    /*
-                     * final List<String> oreNames = DankNullHandler.getOreNames(stack);
-                     * for (int i = 0; i < oreNames.size(); i++) {
-                     * list.add(5 + i, EnumChatFormatting.ITALIC + " - " + oreNames.get(i));
-                     * }
-                     */
-                }
-
-            }
-        }
-
         drawToolTipWithBorderColor(
             this,
             list,
             x,
             y,
             dankNullHandler.getTier()
-                .getHexColor(true), // top/left border
+                .getHexColor(true),
             dankNullHandler.getTier()
-                .getHexColor(false)); // bottom/right borde
+                .getHexColor(false));
+    }
+
+    private static void insertLine(List<String> list, int index, String line) {
+        list.add(Math.min(Math.max(index, 0), list.size()), line);
+    }
+
+    public void appendDankNullLines(final List<String> list, final Slot s, final ItemStack stack) {
+        if (!(s instanceof SlotDankNull) || !s.getHasStack()) return;
+
+        final DankNullHandler dankNullHandler = getDankNullHandler();
+        final boolean showOreDictMessage = ModConfig.isOreDictBlacklistEnabled()
+            && !ModConfig.isItemOreDictBlacklisted(s.getStack())
+            || ModConfig.isOreDictWhitelistEnabled() && ModConfig.isItemOreDictWhitelisted(s.getStack())
+            || !ModConfig.isOreDictBlacklistEnabled() && !ModConfig.isOreDictWhitelistEnabled();
+        final ItemExtractionMode extractMode = dankNullHandler.getExtractionMode(s.getSlotIndex());
+        final ItemPlacementMode placementMode = dankNullHandler.getPlacementMode(s.getSlotIndex());
+        final Block selectedBlock = Block.getBlockFromItem(stack.getItem());
+        final boolean isSelectedStackABlock = selectedBlock != null && selectedBlock != Blocks.air;
+        final String hintPrefix = EnumChatFormatting.GRAY + "" + EnumChatFormatting.ITALIC + "  ";
+
+        if (extractMode != null) {
+            insertLine(
+                list,
+                1,
+                StatCollector.translateToLocal("dn.extract_mode.desc") + ": " + extractMode.getTooltip());
+        }
+
+        insertLine(
+            list,
+            2,
+            hintPrefix + StatCollector.translateToLocalFormatted(
+                "dn.extract_click_change.desc",
+                KeyBindings.getDisplayName(KeyBindings.extractionMode)));
+        insertLine(list, 3, hintPrefix + StatCollector.translateToLocal("dn.shift_double_click.desc"));
+        if (!isDock() && isSelectedStackABlock) {
+            insertLine(list, 2, hintPrefix + StatCollector.translateToLocal("dn.p_click_toggle.desc"));
+        }
+        if (dankNullHandler.getSelected() != s.getSlotIndex()) {
+            insertLine(
+                list,
+                3,
+                hintPrefix + StatCollector.translateToLocalFormatted(
+                    "dn.select_click_set.desc",
+                    KeyBindings.getDisplayName(KeyBindings.selectSlot)));
+        }
+        if (!isDock() && placementMode != null && isSelectedStackABlock) {
+            insertLine(
+                list,
+                1,
+                StatCollector.translateToLocal("dn.placement_mode.desc") + ": "
+                    + placementMode.getTooltip()
+                        .replace(
+                            StatCollector.translateToLocal("dn.extract.desc")
+                                .toLowerCase(Locale.ENGLISH),
+                            StatCollector.translateToLocal("dn.place.desc")
+                                .toLowerCase(Locale.ENGLISH))
+                        .replace(
+                            StatCollector.translateToLocal("dn.extract.desc"),
+                            StatCollector.translateToLocal("dn.place.desc")));
+        }
+        if (showOreDictMessage) {
+            final String oreDictMode = dankNullHandler.isOre(s.getSlotIndex())
+                ? StatCollector.translateToLocal("dn.enabled.desc")
+                : StatCollector.translateToLocal("dn.disabled.desc");
+            final boolean oreDicted = OreDictionary.getOreIDs(s.getStack()).length > 0;
+            if (oreDicted) {
+                final boolean shift = GuiScreen.isShiftKeyDown();
+                final List<String> oreNames = DankUtils.getOreNames(stack);
+                insertLine(list, 2, StatCollector.translateToLocal("dn.ore_dictionary.desc") + ": " + oreDictMode);
+
+                int hintIndex = 4;
+                if (shift && !oreNames.isEmpty()) {
+                    insertLine(
+                        list,
+                        3,
+                        "" + EnumChatFormatting.YELLOW
+                            + EnumChatFormatting.UNDERLINE
+                            + EnumChatFormatting.BOLD
+                            + " Enabled OreDict Conversions: ");
+                    for (int i = 0; i < oreNames.size(); i++) {
+                        insertLine(
+                            list,
+                            4 + i,
+                            "" + EnumChatFormatting.GRAY + EnumChatFormatting.ITALIC + "   - " + oreNames.get(i));
+                    }
+                    hintIndex = 4 + oreNames.size();
+                }
+                insertLine(list, hintIndex, hintPrefix + StatCollector.translateToLocal("dn.o_click_toggle.desc"));
+            }
+        }
     }
 
     public void drawToolTipWithBorderColor(final GuiScreen gui, final List<String> text, final int x, final int y,
@@ -570,76 +580,71 @@ public class GuiDankNull extends GuiContainer {
 
     private void drawHoveringText(final GuiScreen gui, final List<String> textLines, final int x, final int y,
         final FontRenderer font, final int backgroundColor, final int borderColor1, final int borderColor2) {
-        // net.minecraftforge.fml.client.config.GuiUtils.drawHoveringText(textLines, x, y, gui.width, gui.height, -1,
-        // font);
         if (textLines.isEmpty()) return;
 
-        if (!textLines.isEmpty()) {
-            GL11.glPushMatrix();
-            GL11.glDisable(GL12.GL_RESCALE_NORMAL);
-            RenderHelper.disableStandardItemLighting();
-            GL11.glDisable(GL11.GL_LIGHTING);
-            GL11.glEnable(GL11.GL_BLEND);
-            GL11.glEnable(GL11.GL_ALPHA_TEST);
-            GL11.glDisable(GL11.GL_DEPTH_TEST);
-            int i = 0;
+        GL11.glPushMatrix();
+        GL11.glDisable(GL12.GL_RESCALE_NORMAL);
+        RenderHelper.disableStandardItemLighting();
+        GL11.glDisable(GL11.GL_LIGHTING);
+        GL11.glEnable(GL11.GL_BLEND);
+        GL11.glEnable(GL11.GL_ALPHA_TEST);
+        GL11.glDisable(GL11.GL_DEPTH_TEST);
+        int i = 0;
 
-            for (final String s : textLines) {
-                final int j = font.getStringWidth(s);
+        for (final String s : textLines) {
+            final int j = font.getStringWidth(s);
 
-                if (j > i) {
-                    i = j;
-                }
+            if (j > i) {
+                i = j;
             }
-
-            int l1 = x + 12;
-            int i2 = y - 12;
-            int k = 8;
-
-            if (textLines.size() > 1) {
-                k += 2 + (textLines.size() - 1) * 10;
-            }
-
-            if (l1 + i > gui.width) {
-                l1 -= 28 + i;
-            }
-
-            if (i2 + k + 8 > gui.height) {
-                i2 = gui.height - k - 8;
-            }
-
-            this.zLevel = 300.0f;
-            this.itemRender.zLevel = 300.0f;
-            drawGradientRect(l1 - 3, i2 - 4, l1 + i + 3, i2 - 3, backgroundColor, backgroundColor);
-            drawGradientRect(l1 - 3, i2 + k + 3, l1 + i + 3, i2 + k + 4, backgroundColor, backgroundColor);
-            drawGradientRect(l1 - 3, i2 - 3, l1 + i + 3, i2 + k + 3, backgroundColor, backgroundColor);
-            drawGradientRect(l1 - 4, i2 - 3, l1 - 3, i2 + k + 3, backgroundColor, backgroundColor);
-            drawGradientRect(l1 + i + 3, i2 - 3, l1 + i + 4, i2 + k + 3, backgroundColor, backgroundColor);
-            drawGradientRect(l1 - 3, i2 - 3 + 1, l1 - 3 + 1, i2 + k + 3 - 1, borderColor1, borderColor2);
-            drawGradientRect(l1 + i + 2, i2 - 3 + 1, l1 + i + 3, i2 + k + 3 - 1, borderColor1, borderColor2);
-            drawGradientRect(l1 - 3, i2 - 3, l1 + i + 3, i2 - 3 + 1, borderColor1, borderColor1);
-            drawGradientRect(l1 - 3, i2 + k + 2, l1 + i + 3, i2 + k + 3, borderColor2, borderColor2);
-
-            for (int k1 = 0; k1 < textLines.size(); ++k1) {
-                final String s1 = textLines.get(k1);
-                font.drawStringWithShadow(s1, l1, i2, -1);
-
-                if (k1 == 0) {
-                    i2 += 2;
-                }
-
-                i2 += 10;
-            }
-
-            this.zLevel = 0.0f;
-            this.itemRender.zLevel = 0.0f;
-            GL11.glEnable(GL11.GL_LIGHTING);
-            GL11.glEnable(GL11.GL_DEPTH_TEST);
-            RenderHelper.enableStandardItemLighting();
-            GL11.glEnable(GL12.GL_RESCALE_NORMAL);
-            GL11.glPopMatrix();
-
         }
+
+        int l1 = x + 12;
+        int i2 = y - 12;
+        int k = 8;
+
+        if (textLines.size() > 1) {
+            k += 2 + (textLines.size() - 1) * 10;
+        }
+
+        if (l1 + i > gui.width) {
+            l1 -= 28 + i;
+        }
+
+        if (i2 + k + 8 > gui.height) {
+            i2 = gui.height - k - 8;
+        }
+
+        this.zLevel = 300.0f;
+        this.itemRender.zLevel = 300.0f;
+        drawGradientRect(l1 - 3, i2 - 4, l1 + i + 3, i2 - 3, backgroundColor, backgroundColor);
+        drawGradientRect(l1 - 3, i2 + k + 3, l1 + i + 3, i2 + k + 4, backgroundColor, backgroundColor);
+        drawGradientRect(l1 - 3, i2 - 3, l1 + i + 3, i2 + k + 3, backgroundColor, backgroundColor);
+        drawGradientRect(l1 - 4, i2 - 3, l1 - 3, i2 + k + 3, backgroundColor, backgroundColor);
+        drawGradientRect(l1 + i + 3, i2 - 3, l1 + i + 4, i2 + k + 3, backgroundColor, backgroundColor);
+        drawGradientRect(l1 - 3, i2 - 3 + 1, l1 - 3 + 1, i2 + k + 3 - 1, borderColor1, borderColor2);
+        drawGradientRect(l1 + i + 2, i2 - 3 + 1, l1 + i + 3, i2 + k + 3 - 1, borderColor1, borderColor2);
+        drawGradientRect(l1 - 3, i2 - 3, l1 + i + 3, i2 - 3 + 1, borderColor1, borderColor1);
+        drawGradientRect(l1 - 3, i2 + k + 2, l1 + i + 3, i2 + k + 3, borderColor2, borderColor2);
+
+        for (int k1 = 0; k1 < textLines.size(); ++k1) {
+            final String s1 = textLines.get(k1);
+            font.drawStringWithShadow(s1, l1, i2, -1);
+
+            if (k1 == 0) {
+                i2 += 2;
+            }
+
+            i2 += 10;
+        }
+
+        this.zLevel = 0.0f;
+        this.itemRender.zLevel = 0.0f;
+        GL11.glEnable(GL11.GL_LIGHTING);
+        GL11.glEnable(GL11.GL_DEPTH_TEST);
+        RenderHelper.enableStandardItemLighting();
+        GL11.glEnable(GL12.GL_RESCALE_NORMAL);
+        GL11.glPopMatrix();
     }
 
     public void drawGradientRect(final int left, final int top, final int right, final int bottom, final int startColor,
