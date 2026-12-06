@@ -106,7 +106,11 @@ public class DankNullHandler extends ItemStackHandler {
         return tier;
     }
 
-    @Nonnull
+    /**
+     * Extracts respecting the slot's extraction mode (keep 1, keep 16, etc). Used by pipes, hoppers and the
+     * item handler API. The GUI uses {@link #extractItemIngoreExtractionMode} instead.
+     */
+    @Nullable
     @Override
     public ItemStack extractItem(int slot, int amount, boolean simulate) {
         if (amount <= 0) return null;
@@ -115,10 +119,15 @@ public class DankNullHandler extends ItemStackHandler {
         ItemStack existing = getStackInSlot(slot);
         if (existing == null) return null;
 
-        if (getExtractionMode(slot) == ItemExtractionMode.KEEP_ALL) return null;
-
         int keep = getExtractionMode(slot).getNumberToKeep();
-        int toExtract = Math.min(Math.min(amount, existing.getMaxStackSize()), existing.stackSize - keep);
+        if (keep == Integer.MAX_VALUE) return null; // KEEP_ALL, never extract
+
+        // If the stack is at or below the keep amount nothing can leave. Without this check toExtract goes
+        // negative and the stack would grow instead of shrink.
+        int available = existing.stackSize - keep;
+        if (available <= 0) return null;
+
+        int toExtract = Math.min(Math.min(amount, existing.getMaxStackSize()), available);
 
         if (existing.stackSize <= toExtract) {
             if (!simulate) {
@@ -133,7 +142,7 @@ public class DankNullHandler extends ItemStackHandler {
         return ItemHandlerHelper.copyStackWithSize(existing, toExtract);
     }
 
-    @Nonnull
+    @Nullable
     public ItemStack extractItemIngoreExtractionMode(int slot, int amount, boolean simulate) {
         return super.extractItem(slot, amount, simulate);
     }
