@@ -14,9 +14,6 @@ import p455w0rd.danknull.items.ItemDankNull;
 import p455w0rd.danknull.util.inv.ClickType;
 import p455w0rd.danknull.util.inv.ItemHandlerHelper;
 
-/**
- * @author BrockWS
- */
 public abstract class ContainerDankNull extends Container {
 
     protected final EntityPlayer player;
@@ -94,14 +91,12 @@ public abstract class ContainerDankNull extends Container {
         final Slot slot = getSlot(index);
 
         if (clickType == ClickType.QUICK_MOVE) {
-            // dragType 2 is sent by GuiDankNull for Ctrl+Shift+Click (move the full stored stack).
-            // Ordinary Shift+Click is deliberately capped to one vanilla stack (64).
+
             return transferStackInSlot(player, index, dragType == 2);
         }
 
         if (clickType == ClickType.QUICK_CRAFT) {
-            // This allows the vanilla drag-distribute logic to run
-            // but it will respect your SlotDankNull#getSlotStackLimit and isItemValid overrides.
+
             return super.slotClick(index, dragType, click, player);
         }
 
@@ -110,18 +105,17 @@ public abstract class ContainerDankNull extends Container {
             ItemStack heldStack = inventoryPlayer.getItemStack();
             ItemStack slotStack = slot.getStack();
 
-            // Prevent putting a Dank/Null inside another Dank/Null
             if (ItemDankNull.isDankNull(heldStack)) return null;
 
-            if (click == 0) { // PICKUP (Standard Click)
-                if (heldStack != null) { // Insert into Dank/Null
+            if (click == 0) {
+                if (heldStack != null) {
                     ItemStack toAdd = heldStack.copy();
                     if (dragType == 1) toAdd.stackSize = 1;
 
                     ItemStack leftover = addStack(toAdd);
 
                     if (dragType == 0) {
-                        inventoryPlayer.setItemStack(leftover); // Returns null or leftover
+                        inventoryPlayer.setItemStack(leftover);
                     } else if (dragType == 1) {
                         if (leftover == null) {
                             heldStack.stackSize--;
@@ -130,7 +124,7 @@ public abstract class ContainerDankNull extends Container {
                     }
                     this.detectAndSendChanges();
                     return null;
-                } else if (slotStack != null) { // Take out of Dank/Null
+                } else if (slotStack != null) {
                     int amount = Math.min(slotStack.stackSize, slotStack.getMaxStackSize());
                     if (dragType == 1) amount = Math.max(1, amount / 2);
 
@@ -142,7 +136,6 @@ public abstract class ContainerDankNull extends Container {
             }
         }
 
-        // Fallback to vanilla for player inventory slots
         return super.slotClick(index, dragType, click, player);
 
     }
@@ -169,8 +162,7 @@ public abstract class ContainerDankNull extends Container {
             if (remainder != null && remainder.stackSize == originalSize) return null;
             slot.putStack(remainder != null && remainder.stackSize > 0 ? remainder : null);
         } else {
-            // Never extract more than the requested transfer amount. In particular, a normal
-            // Shift+Click must not drain a Dank's entire virtual stack into the player inventory.
+
             int amount = moveAll ? stack.stackSize : Math.min(64, stack.stackSize);
             ItemStack toMove = slot.decrStackSize(amount);
             if (toMove == null || toMove.stackSize <= 0) return null;
@@ -178,13 +170,10 @@ public abstract class ContainerDankNull extends Container {
             boolean moved = this.mergeItemStack(toMove, 0, 36, true);
             int remainder = toMove.stackSize;
 
-            // mergeItemStack mutates toMove to the amount that did not fit. Restore that exact
-            // remainder to the source slot instead of silently discarding it.
             if (remainder > 0) {
                 ItemStack restored = handler.insertItem(slot.getSlotIndex(), toMove, false);
                 if (restored != null && restored.stackSize > 0) {
-                    // Defensive fallback: preserve any unexpected remainder alongside the
-                    // stack already left in the source slot. Never overwrite/void either part.
+
                     ItemStack stillStored = handler.getStackInSlot(slot.getSlotIndex());
                     if (stillStored != null && ItemHandlerHelper.canItemStacksStack(stillStored, restored)) {
                         stillStored.stackSize += restored.stackSize;
@@ -196,8 +185,7 @@ public abstract class ContainerDankNull extends Container {
             }
 
             if (!moved) {
-                // Nothing could be inserted into the player inventory. The extraction was
-                // already reversed above, so report no transfer.
+
                 return null;
             }
         }
