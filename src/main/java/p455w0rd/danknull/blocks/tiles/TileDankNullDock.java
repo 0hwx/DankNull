@@ -95,12 +95,16 @@ public class TileDankNullDock extends TileEntity implements ISidedInventory {
         return handler.getStackInSlot(slotIn);
     }
 
+    /**
+     * Automation path (hoppers, pipes). This respects the slot's extraction mode so "keep 1" actually keeps 1. The
+     * GUI slot (SlotDankNullDock) intentionally bypasses the mode and does not go through here.
+     */
     @Override
     public ItemStack decrStackSize(int slot, int amount) {
         DankNullHandler handler = getDankHandler();
         if (handler == null || worldObj.isRemote) return null;
 
-        ItemStack extracted = handler.extractItemIngoreExtractionMode(slot, amount, false);
+        ItemStack extracted = handler.extractItem(slot, amount, false);
         if (extracted != null) {
             markDirty();
         }
@@ -116,6 +120,16 @@ public class TileDankNullDock extends TileEntity implements ISidedInventory {
     public void setInventorySlotContents(int slot, ItemStack stack) {
         DankNullHandler handler = getDankHandler();
         if (handler == null || worldObj.isRemote) return;
+
+        // Some pipe code shrinks a stack by calling this directly instead of decrStackSize. Refuse any shrink that
+        // would take the slot below its keep threshold.
+        ItemStack current = handler.getStackInSlot(slot);
+        int newSize = stack == null ? 0 : stack.stackSize;
+        if (current != null && newSize < current.stackSize
+            && newSize < handler.getExtractionMode(slot)
+                .getNumberToKeep()) {
+            return;
+        }
 
         handler.setInventorySlotContents(slot, stack);
         markDirty();
@@ -192,7 +206,7 @@ public class TileDankNullDock extends TileEntity implements ISidedInventory {
     }
 
     @Override
-    public int[] getAccessibleSlotsFromSide(int p_94128_1_) {
+    public int[] getAccessibleSlotsFromSide(int side) {
         int[] slots = new int[getSizeInventory()];
         for (int i = 0; i < slots.length; i++) {
             slots[i] = i;
@@ -201,12 +215,13 @@ public class TileDankNullDock extends TileEntity implements ISidedInventory {
     }
 
     @Override
-    public boolean canInsertItem(int p_102007_1_, ItemStack p_102007_2_, int p_102007_3_) {
+    public boolean canInsertItem(int slot, ItemStack stack, int side) {
         return true;
     }
 
     @Override
-    public boolean canExtractItem(int p_102008_1_, ItemStack p_102008_2_, int p_102008_3_) {
-        return true;
+    public boolean canExtractItem(int slot, ItemStack stack, int side) {
+        DankNullHandler handler = getDankHandler();
+        return handler != null && handler.extractItem(slot, 1, true) != null;
     }
 }
