@@ -1,5 +1,6 @@
 package p455w0rd.danknull.inventory.container;
 
+import net.minecraft.entity.item.EntityItem;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.InventoryPlayer;
 import net.minecraft.inventory.Container;
@@ -11,12 +12,10 @@ import p455w0rd.danknull.inventory.slot.SlotDankNull;
 import p455w0rd.danknull.inventory.slot.SlotDankNullDock;
 import p455w0rd.danknull.inventory.slot.SlotLocked;
 import p455w0rd.danknull.items.ItemDankNull;
+import p455w0rd.danknull.util.DankUtils;
 import p455w0rd.danknull.util.inv.ClickType;
 import p455w0rd.danknull.util.inv.ItemHandlerHelper;
 
-/**
- * @author BrockWS
- */
 public abstract class ContainerDankNull extends Container {
 
     protected final EntityPlayer player;
@@ -94,12 +93,14 @@ public abstract class ContainerDankNull extends Container {
         final Slot slot = getSlot(index);
 
         if (clickType == ClickType.QUICK_MOVE) {
-            return transferStackInSlot(player, index);
+            if (dragType == 3) {
+                return transferAllOfItem(player, index);
+            }
+            return transferStackInSlot(player, index, dragType == 2);
         }
 
         if (clickType == ClickType.QUICK_CRAFT) {
-            // This allows the vanilla drag-distribute logic to run
-            // but it will respect your SlotDankNull#getSlotStackLimit and isItemValid overrides.
+
             return super.slotClick(index, dragType, click, player);
         }
 
@@ -108,18 +109,17 @@ public abstract class ContainerDankNull extends Container {
             ItemStack heldStack = inventoryPlayer.getItemStack();
             ItemStack slotStack = slot.getStack();
 
-            // Prevent putting a Dank/Null inside another Dank/Null
             if (ItemDankNull.isDankNull(heldStack)) return null;
 
-            if (click == 0) { // PICKUP (Standard Click)
-                if (heldStack != null) { // Insert into Dank/Null
+            if (click == 0) {
+                if (heldStack != null) {
                     ItemStack toAdd = heldStack.copy();
                     if (dragType == 1) toAdd.stackSize = 1;
 
                     ItemStack leftover = addStack(toAdd);
 
                     if (dragType == 0) {
-                        inventoryPlayer.setItemStack(leftover); // Returns null or leftover
+                        inventoryPlayer.setItemStack(leftover);
                     } else if (dragType == 1) {
                         if (leftover == null) {
                             heldStack.stackSize--;
@@ -128,7 +128,7 @@ public abstract class ContainerDankNull extends Container {
                     }
                     this.detectAndSendChanges();
                     return null;
-                } else if (slotStack != null) { // Take out of Dank/Null
+                } else if (slotStack != null) {
                     int amount = Math.min(slotStack.stackSize, slotStack.getMaxStackSize());
                     if (dragType == 1) amount = Math.max(1, amount / 2);
 
@@ -140,51 +140,139 @@ public abstract class ContainerDankNull extends Container {
             }
         }
 
-        // Fallback to vanilla for player inventory slots
         return super.slotClick(index, dragType, click, player);
 
     }
 
     @Override
     public ItemStack transferStackInSlot(EntityPlayer playerIn, int index) {
+        return transferStackInSlot(playerIn, index, false);
+    }
+
+    private ItemStack transferStackInSlot(EntityPlayer playerIn, int index, boolean moveAll) {
+        if (index < 0 || index >= this.inventorySlots.size()) return null;
+
         Slot slot = this.inventorySlots.get(index);
-        if (slot == null || !slot.getHasStack()) {
-            return null;
-        }
+        if (slot == null || !slot.getHasStack()) return null;
 
         ItemStack stack = slot.getStack();
-        ItemStack copy = stack.copy();
+        if (stack == null) return null;
+        ItemStack original = stack.copy();
         DankNullHandler handler = getHandler();
 
         if (!(slot instanceof SlotDankNull)) {
             int originalSize = stack.stackSize;
-
             ItemStack remainder = transferToDankNull(stack);
-
-            if (remainder != null && remainder.stackSize == originalSize) {
-                return null; // Nothing moved
-            }
-
+            if (remainder != null && remainder.stackSize == originalSize) return null;
             slot.putStack(remainder != null && remainder.stackSize > 0 ? remainder : null);
-        }
-
-        else {
-            int maxToMove = stack.stackSize;
-            ItemStack toMove = slot.decrStackSize(maxToMove);
-
-            if (toMove == null) return null;
-
-            if (!this.mergeItemStack(toMove, 0, 36, true)) {
-                getHandler().insertItem(slot.getSlotIndex(), toMove, false);
-                return null;
-            }
+        } else {
+            int amount = moveAll ? stack.stackSize : Math.min(64, stack.stackSize);
+            if (moveToPlayer(playerIn, handler, slot.getSlotIndex(), amount) <= 0) return null;
         }
 
         handler.onContentsChanged(-1);
         handler.updateSelectedSlot();
         slot.onSlotChanged();
         detectAndSendChanges();
-        return copy;
+        return original;
+    }
+
+    private ItemStack transferAllOfItem(EntityPlayer playerIn, int index) {
+        if (index < 0 || index >= this.inventorySlots.size()) return null;
+
+        Slot clicked = this.inventorySlots.get(index);
+        if (!(clicked instanceof SlotDankNull) || !clicked.getHasStack()) return null;
+
+        ItemStack reference = clicked.getStack()
+            .copy();
+        DankNullHandler handler = getHandler();
+        boolean movedAny = false;
+
+        for (int i = 0; i < handler.getSlots(); i++) {
+            ItemStack inSlot = handler.getStackInSlot(i);
+            if (inSlot == null || !DankUtils.areItemStacksEqualIgnoreSize(inSlot, reference)) continue;
+            if (moveToPlayer(playerIn, handler, i, inSlot.stackSize) > 0) {
+                movedAny = true;
+            }
+        }
+
+        if (movedAny) {
+            handler.onContentsChanged(-1);
+            handler.updateSelectedSlot();
+            detectAndSendChanges();
+        }
+        return null;
+    }
+
+    private int moveToPlayer(EntityPlayer playerIn, DankNullHandler handler, int slotIndex, int amount) {
+        ItemStack inSlot = handler.getStackInSlot(slotIndex);
+        if (inSlot == null) return 0;
+
+        int toMove = Math.min(amount, getPlayerCapacity(playerIn, inSlot));
+        if (toMove <= 0) return 0;
+
+        ItemStack extracted = handler.extractItem(slotIndex, toMove, false);
+        if (extracted == null || extracted.stackSize <= 0) return 0;
+
+        int moved = extracted.stackSize;
+        ItemStack remainder = insertIntoPlayerInventory(playerIn, extracted);
+        if (remainder != null) {
+            moved -= remainder.stackSize;
+            ItemStack leftover = handler.insertItem(slotIndex, remainder, false);
+            if (leftover != null && !playerIn.worldObj.isRemote) {
+                EntityItem entityItem = new EntityItem(
+                    playerIn.worldObj,
+                    playerIn.posX,
+                    playerIn.posY + 0.5D,
+                    playerIn.posZ,
+                    leftover);
+                entityItem.delayBeforeCanPickup = 40;
+                playerIn.worldObj.spawnEntityInWorld(entityItem);
+            }
+        }
+        return moved;
+    }
+
+    private int getPlayerCapacity(EntityPlayer playerIn, ItemStack stack) {
+        int limit = Math.min(playerIn.inventory.getInventoryStackLimit(), stack.getMaxStackSize());
+        int total = 0;
+        for (ItemStack existing : playerIn.inventory.mainInventory) {
+            if (existing == null) {
+                total += limit;
+            } else if (ItemHandlerHelper.canItemStacksStack(existing, stack)) {
+                total += Math.max(0, limit - existing.stackSize);
+            }
+        }
+        return total;
+    }
+
+    private ItemStack insertIntoPlayerInventory(EntityPlayer playerIn, ItemStack stack) {
+        ItemStack remaining = stack.copy();
+        ItemStack[] main = playerIn.inventory.mainInventory;
+        int limit = Math.min(playerIn.inventory.getInventoryStackLimit(), remaining.getMaxStackSize());
+
+        for (int i = 0; i < main.length && remaining.stackSize > 0; i++) {
+            ItemStack existing = main[i];
+            if (existing != null && ItemHandlerHelper.canItemStacksStack(existing, remaining)) {
+                int space = limit - existing.stackSize;
+                if (space > 0) {
+                    int moved = Math.min(space, remaining.stackSize);
+                    existing.stackSize += moved;
+                    remaining.stackSize -= moved;
+                }
+            }
+        }
+
+        for (int i = 0; i < main.length && remaining.stackSize > 0; i++) {
+            if (main[i] == null) {
+                int moved = Math.min(limit, remaining.stackSize);
+                main[i] = ItemHandlerHelper.copyStackWithSize(remaining, moved);
+                remaining.stackSize -= moved;
+            }
+        }
+
+        playerIn.inventory.markDirty();
+        return remaining.stackSize > 0 ? remaining : null;
     }
 
     protected ItemStack transferToDankNull(ItemStack stackToInsert) {
