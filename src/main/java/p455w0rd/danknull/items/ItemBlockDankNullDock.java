@@ -10,9 +10,6 @@ import net.minecraftforge.common.util.Constants;
 import p455w0rd.danknull.init.ModConfig.Options;
 import p455w0rd.danknull.inventory.DankNullHandler;
 
-/**
- * @author p455w0rd
- */
 public class ItemBlockDankNullDock extends ItemBlock {
 
     public ItemBlockDankNullDock(Block block) {

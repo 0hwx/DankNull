@@ -34,29 +34,11 @@ public enum DankNullTier {
         return glintcolor;
     }
 
-    //@formatter:off
-    private static final int[] OPAQUE_HEX_COLORS = new int[]{
-        0xFFEC4848,
-        0xFF4885EC,
-        0xFFFFFFFF,
-        0xFFFFFF00,
-        0xFF00FFFF,
-        0xFF17FF6D,
-        0xFF8F15D4,
-        0x0
-    };
-    private static final int[] HEX_COLORS = new int[]{
-        0x99EC4848,
-        0x994885EC,
-        0x99FFFFFF,
-        0x99FFFF00,
-        0x9900FFFF,
-        0x9917FF6D,
-        0x998F15D4,
-        0x0
-    };
+    private static final int[] OPAQUE_HEX_COLORS = new int[] { 0xFFEC4848, 0xFF4885EC, 0xFFFFFFFF, 0xFFFFFF00,
+        0xFF00FFFF, 0xFF17FF6D, 0xFF8F15D4, 0x0 };
+    private static final int[] HEX_COLORS = new int[] { 0x99EC4848, 0x994885EC, 0x99FFFFFF, 0x99FFFF00, 0x9900FFFF,
+        0x9917FF6D, 0x998F15D4, 0x0 };
     public static DankNullTier[] VALUES = values();
-    //@formatter:on
 
     public String getUnlocalizedNameForDankNull() {
         return "dank_null_" + ordinal();
@@ -94,7 +76,6 @@ public enum DankNullTier {
         return ordinal() == 6;
     }
 
-    // 140=player inv
     public int getGuiHeight() {
         return 140 + getNumRowsMultiplier() * 20 + getNumRowsMultiplier() + 1;
     }
@@ -168,15 +149,11 @@ public enum DankNullTier {
 
     public static class Rarities {
 
-        private static final EnumRarity[] RARITY_CACHE = new EnumRarity[] { //@formatter:off
-            createRarity("dn:redstone", EnumChatFormatting.RED),
-            createRarity("dn:lapis", EnumChatFormatting.BLUE),
-            createRarity("dn:iron", EnumChatFormatting.WHITE),
-            createRarity("dn:gold", EnumChatFormatting.YELLOW),
-            createRarity("dn:diamond", EnumChatFormatting.AQUA),
-            createRarity("dn:emerald", EnumChatFormatting.GREEN),
-            createRarity("dn:creative", EnumChatFormatting.LIGHT_PURPLE)//@formatter:on
-        };
+        private static final EnumRarity[] RARITY_CACHE = new EnumRarity[] {
+            createRarity("dn:redstone", EnumChatFormatting.RED), createRarity("dn:lapis", EnumChatFormatting.BLUE),
+            createRarity("dn:iron", EnumChatFormatting.WHITE), createRarity("dn:gold", EnumChatFormatting.YELLOW),
+            createRarity("dn:diamond", EnumChatFormatting.AQUA), createRarity("dn:emerald", EnumChatFormatting.GREEN),
+            createRarity("dn:creative", EnumChatFormatting.LIGHT_PURPLE) };
 
         public static EnumRarity getRarityFromMeta(final int meta) {
             return RARITY_CACHE[meta];

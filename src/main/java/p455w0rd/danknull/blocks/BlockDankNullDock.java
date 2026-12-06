@@ -23,10 +23,6 @@ import p455w0rd.danknull.items.ItemDankNull;
 import p455w0rd.danknull.network.NetworkHandler;
 import p455w0rd.danknull.network.packet.COpenGui;
 
-/**
- * @author p455w0rd
- *
- */
 public class BlockDankNullDock extends BlockContainer {
 
     public BlockDankNullDock() {
@@ -68,7 +64,7 @@ public class BlockDankNullDock extends BlockContainer {
             return true;
         }
 
-        if (!world.isRemote) { // server-side
+        if (!world.isRemote) {
             if (dock.getDankNull() == null && ItemDankNull.isDankNull(held)) {
                 dock.setDankNull(held.copy());
                 player.inventory.setInventorySlotContents(player.inventory.currentItem, null);
@@ -97,12 +93,10 @@ public class BlockDankNullDock extends BlockContainer {
             NBTTagCompound teTag = new NBTTagCompound();
             tileDankNullDock.writeToNBT(teTag);
 
-            // Clean up coordinate tags so they don't mess with the new location
             teTag.removeTag("x");
             teTag.removeTag("y");
             teTag.removeTag("z");
 
-            // Store it under "BlockEntityTag"
             if (stack.stackTagCompound == null) stack.stackTagCompound = new NBTTagCompound();
             stack.stackTagCompound.setTag("BlockEntityTag", teTag);
         }
@@ -153,7 +147,7 @@ public class BlockDankNullDock extends BlockContainer {
                 world.spawnEntityInWorld(entityitem);
             }
         }
-        // Call super last to ensure TileEntity is still there when we check it
+
         super.breakBlock(world, x, y, z, block, meta);
     }
 

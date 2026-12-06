@@ -6,9 +6,6 @@ import net.minecraft.item.ItemStack;
 import p455w0rd.danknull.blocks.tiles.TileDankNullDock;
 import p455w0rd.danknull.inventory.DankNullHandler;
 
-/**
- * @author p455w0rd
- */
 public class ContainerDankNullDock extends ContainerDankNull {
 
     private final TileDankNullDock tile;

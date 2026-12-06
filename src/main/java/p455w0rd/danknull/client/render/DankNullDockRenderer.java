@@ -71,7 +71,7 @@ public class DankNullDockRenderer implements IItemRenderer {
                 .getCompoundTag("BlockEntityTag");
             if (nbt.hasKey("Inventory")) {
                 NBTTagCompound invTag = nbt.getCompoundTag("Inventory");
-                // Check for the first slot (index 0)
+
                 NBTTagList list = invTag.getTagList("Items", 10);
                 if (list.tagCount() > 0) {
                     ItemStack innerDank = ItemStack.loadItemStackFromNBT(list.getCompoundTagAt(0));

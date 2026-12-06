@@ -61,7 +61,7 @@ public class SlotDankNullDock extends SlotDankNull {
      */
     @Override
     public boolean canTakeStack(final EntityPlayer playerIn) {
-        return getDankNullHandler().extractItemIngoreExtractionMode(cachedIndex, 1, true) != null;
+        return getDankNullHandler().extractItem(cachedIndex, 1, true) != null;
     }
 
     /**
@@ -71,7 +71,7 @@ public class SlotDankNullDock extends SlotDankNull {
     @Override
     @Nonnull
     public ItemStack decrStackSize(final int amount) {
-        return getDankNullHandler().extractItemIngoreExtractionMode(cachedIndex, amount, false);
+        return getDankNullHandler().extractItem(cachedIndex, amount, false);
     }
 
 }
