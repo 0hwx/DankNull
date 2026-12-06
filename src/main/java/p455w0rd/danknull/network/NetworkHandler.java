@@ -24,7 +24,7 @@ public class NetworkHandler {
     }
 
     private static <T extends IPacket> void register(Class<T> clazz, Side side) {
-        // We cast the first 'clazz' to a raw Class or a wildcard to bypass the strict generic check
+
         network.registerMessage((Class) clazz, clazz, packetId++, side);
     }
 

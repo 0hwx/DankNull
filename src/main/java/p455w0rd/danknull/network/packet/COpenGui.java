@@ -11,7 +11,6 @@ import p455w0rd.danknull.init.ModGuiHandler;
 import p455w0rd.danknull.network.IPacket;
 import p455w0rd.danknull.network.NetworkUtils;
 
-// this is used to open the gui server side to sync the Inventory
 public class COpenGui implements IPacket {
 
     private ModGuiHandler.GUIType guiType;

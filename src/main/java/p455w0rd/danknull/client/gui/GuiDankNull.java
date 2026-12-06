@@ -408,7 +408,9 @@ public class GuiDankNull extends GuiContainer {
         }
 
         if (hoveredSlot instanceof SlotDankNull && mouseButton == 0
-            && isShiftKeyDown() && isCtrlKeyDown() && !isAltKeyDown()) {
+            && isShiftKeyDown()
+            && isCtrlKeyDown()
+            && !isAltKeyDown()) {
             handleMouseClick(hoveredSlot, hoveredSlot.slotNumber, 2, ClickType.QUICK_MOVE.toNumber());
             return;
         }

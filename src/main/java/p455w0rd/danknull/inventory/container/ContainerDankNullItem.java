@@ -6,9 +6,6 @@ import net.minecraft.item.ItemStack;
 import p455w0rd.danknull.inventory.DankNullHandler;
 import p455w0rd.danknull.items.ItemDankNull;
 
-/**
- * @author p455w0rd
- */
 public class ContainerDankNullItem extends ContainerDankNull {
 
     private final DankNullHandler handler;

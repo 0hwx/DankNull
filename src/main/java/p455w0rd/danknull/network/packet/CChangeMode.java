@@ -187,8 +187,7 @@ public class CChangeMode implements IPacket {
         PLACE_KEEP_64,
         PLACE_KEEP_NONE;
 
-        public static ChangeType[] VALUES = values(); // Learned this from McJty..if your Enum won't be modified later,
-                                                      // cache the values
+        public static ChangeType[] VALUES = values();
 
     }
 }

@@ -30,9 +30,6 @@ import p455w0rd.danknull.inventory.DankNullHandler;
 import p455w0rd.danknull.items.ItemDankNull;
 import p455w0rd.danknull.util.DankUtils;
 
-/**
- * @author p455w0rd
- */
 public class HUDRenderer {
 
     @SideOnly(Side.CLIENT)
@@ -50,7 +47,6 @@ public class HUDRenderer {
         NBTTagCompound cap = nbt.getCompoundTag(DankNullHandler.NBT.DANKNULL_CAP);
         int selectedIndex = cap.getInteger(DankNullHandler.NBT.SELECTEDINDEX);
 
-        // Find the specific NBT compound for the selected slot
         NBTTagCompound itemTag = DankUtils.getSlotTag(cap, selectedIndex);
         if (itemTag == null) return;
 
@@ -58,7 +54,7 @@ public class HUDRenderer {
         if (selectedStack == null) return;
 
         int count = itemTag.getInteger("DankCount");
-        // Pull settings from the new DankSettings sub-compound
+
         NBTTagCompound settings = itemTag.getCompoundTag(DankNullHandler.NBT.DANK_SETTINGS);
         ItemPlacementMode pMode = ItemPlacementMode.VALUES[settings.getByte(DankNullHandler.NBT.PLACEMENT_MODE)];
         ItemExtractionMode eMode = ItemExtractionMode.VALUES[settings.getByte(DankNullHandler.NBT.EXTRACTION_MODE)];
@@ -100,7 +96,6 @@ public class HUDRenderer {
             scaledRes.getScaledHeight() * 2 - 83,
             tier.getHexColor(true));
 
-        // Selected stack info
         String selectedName = selectedStack.getDisplayName();
         int maxWidth = 88;
         if (mc.fontRenderer.getStringWidth(selectedName) > maxWidth) {
@@ -168,7 +163,6 @@ public class HUDRenderer {
 
         GL11.glPopMatrix();
 
-        // Draw item icon
         RenderHelper.enableGUIStandardItemLighting();
         GL11.glPushMatrix();
         GL11.glColor4f(1f, 1f, 1f, 1f);

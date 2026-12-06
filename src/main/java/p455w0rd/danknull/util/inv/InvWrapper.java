@@ -64,7 +64,7 @@ public class InvWrapper implements IItemHandlerModifiable {
 
                 return null;
             } else {
-                // copy the stack to not modify the original one
+
                 stack = stack.copy();
                 if (!simulate) {
                     ItemStack copy = stack.splitStack(m);
@@ -81,7 +81,7 @@ public class InvWrapper implements IItemHandlerModifiable {
 
             m = Math.min(stack.getMaxStackSize(), getSlotLimit(slot));
             if (m < stack.stackSize) {
-                // copy the stack to not modify the original one
+
                 stack = stack.copy();
                 if (!simulate) {
                     getInv().setInventorySlotContents(slot, stack.splitStack(m));

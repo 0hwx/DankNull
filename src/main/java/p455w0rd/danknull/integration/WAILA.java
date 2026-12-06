@@ -6,9 +6,6 @@ import p455w0rd.danknull.DankNull;
 import p455w0rd.danknull.blocks.tiles.TileDankNullDock;
 import p455w0rd.danknull.integration.waila.WAILADankNullDockProvider;
 
-/**
- * @author p455w0rd
- */
 public class WAILA {
 
     public static void init() {

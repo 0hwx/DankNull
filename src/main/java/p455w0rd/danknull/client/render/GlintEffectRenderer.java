@@ -8,10 +8,6 @@ import org.lwjgl.opengl.GL11;
 
 import p455w0rd.danknull.init.ModConfig;
 
-/**
- * @author p455w0rd
- *
- */
 public class GlintEffectRenderer {
 
     private static final ResourceLocation GLINT = new ResourceLocation("textures/misc/enchanted_item_glint.png");

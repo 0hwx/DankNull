@@ -80,7 +80,7 @@ public class SlotItemHandler extends Slot {
 
     @Override
     public boolean canTakeStack(EntityPlayer playerIn) {
-        // make a best effort guess at checking whether this handler allows extraction
+
         return this.getItemHandler()
             .getStackInSlot(this.index) == null
             || this.getItemHandler()

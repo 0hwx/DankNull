@@ -13,10 +13,6 @@ import org.lwjgl.opengl.GL11;
 
 import p455w0rd.danknull.blocks.tiles.TileDankNullDock;
 
-/**
- * @author p455w0rd
- *
- */
 public class TESRDankNullDock extends TileEntitySpecialRenderer {
 
     private final IModelCustom dankModel = AdvancedModelLoader
@@ -44,11 +40,6 @@ public class TESRDankNullDock extends TileEntitySpecialRenderer {
                 if (renderer != null) {
                     renderer.renderItem(IItemRenderer.ItemRenderType.ENTITY, stack);
                 }
-
-                // EntityItem entity = new EntityItem(tile.getWorldObj(), tile.xCoord, tile.yCoord, tile.zCoord, stack);
-                // entity.hoverStart = 0;
-                // GL11.glScaled(2d, 2d, 2d);
-                // RenderManager.instance.renderEntityWithPosYaw(entity, 0, 0, 0, 0, 0);
 
             }
             GL11.glPopMatrix();

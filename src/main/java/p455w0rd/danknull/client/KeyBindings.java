@@ -6,10 +6,6 @@ import org.lwjgl.input.Keyboard;
 
 import cpw.mods.fml.client.registry.ClientRegistry;
 
-/**
- * @author p455w0rd
- *
- */
 public class KeyBindings {
 
     private static final String CATEGORY = "key.categories.danknull";
@@ -26,10 +22,9 @@ public class KeyBindings {
     }
 
     public static boolean isAnyModKeybindPressed() {
-        return nextItem.isPressed() || //@formatter:off
-               previousItem.isPressed() ||
-               openDankNull.isPressed() ||
-               toggleHUDOverlay.isPressed();//@formatter:on
+        return nextItem.isPressed() || previousItem.isPressed()
+            || openDankNull.isPressed()
+            || toggleHUDOverlay.isPressed();
     }
 
 }

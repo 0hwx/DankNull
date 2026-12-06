@@ -9,10 +9,6 @@ import net.minecraft.item.ItemStack;
 import codechicken.nei.guihook.IContainerTooltipHandler;
 import p455w0rd.danknull.inventory.slot.SlotDankNull;
 
-/**
- * Adds the dank/null specific lines to the tooltip NEI is already building. This handler never draws anything itself,
- * so other tooltip handlers (like Waila's mod name line) can not cause a second tooltip to be drawn on top of ours.
- */
 public class NEITooltipHandler implements IContainerTooltipHandler {
 
     @Override
