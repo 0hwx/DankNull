@@ -65,4 +65,32 @@ public class DankNullHandlerTest {
         assertEquals(48, extracted.stackSize);
         assertEquals(16, dankNull.getStackInSlot(0).stackSize);
     }
+
+    @Test
+    public void testKeep1WithSingleItemExtractsNothing() {
+        dankNull.setExtractionMode(0, ItemExtractionMode.KEEP_1);
+        dankNull.insertItem(0, new ItemStack(new Item(), 1), false);
+
+        assertNull(dankNull.extractItem(0, 1, false), "Keep 1 with 1 item must extract nothing");
+        assertNull(dankNull.extractItem(0, 1, true), "Simulated extract must also return null");
+        assertEquals(1, dankNull.getStackInSlot(0).stackSize);
+    }
+
+    @Test
+    public void testStackBelowKeepThresholdDoesNotGrow() {
+        dankNull.setExtractionMode(0, ItemExtractionMode.KEEP_16);
+        dankNull.insertItem(0, new ItemStack(new Item(), 1), false);
+
+        assertNull(dankNull.extractItem(0, 64, false));
+        assertEquals(1, dankNull.getStackInSlot(0).stackSize, "Stack must stay at 1, not grow");
+    }
+
+    @Test
+    public void testKeepAllNeverExtracts() {
+        dankNull.setExtractionMode(0, ItemExtractionMode.KEEP_ALL);
+        dankNull.insertItem(0, new ItemStack(new Item(), 64), false);
+
+        assertNull(dankNull.extractItem(0, 64, false));
+        assertEquals(64, dankNull.getStackInSlot(0).stackSize);
+    }
 }
