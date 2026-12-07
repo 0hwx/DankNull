@@ -40,6 +40,7 @@ public class DankNullHandler extends ItemStackHandler {
 
     private int selected = -1;
     private boolean isLocked = false;
+    private boolean voidOverflow = false;
 
     public DankNullHandler(World world, ItemStack stack, TileEntity tile) {
         super(
@@ -298,6 +299,15 @@ public class DankNullHandler extends ItemStackHandler {
         onContentsChanged(-1);
     }
 
+    public boolean isVoidOverflow() {
+        return voidOverflow;
+    }
+
+    public void setVoidOverflow(boolean voidOverflow) {
+        this.voidOverflow = voidOverflow;
+        onContentsChanged(-1);
+    }
+
     public boolean isLockingSupported() {
         return tier.isCreative();
     }
@@ -336,6 +346,7 @@ public class DankNullHandler extends ItemStackHandler {
         nbt.setInteger("Size", this.stacks.size());
         nbt.setInteger(NBT.SELECTEDINDEX, selected);
         nbt.setBoolean(NBT.LOCKED, isLocked);
+        nbt.setBoolean(NBT.VOID_OVERFLOW, voidOverflow);
         return nbt;
     }
 
@@ -379,6 +390,7 @@ public class DankNullHandler extends ItemStackHandler {
         }
         selected = nbt.getInteger(NBT.SELECTEDINDEX);
         isLocked = nbt.getBoolean(NBT.LOCKED);
+        voidOverflow = nbt.getBoolean(NBT.VOID_OVERFLOW);
 
         this.onLoad();
     }
@@ -413,6 +425,7 @@ public class DankNullHandler extends ItemStackHandler {
         public static final String EXTRACTION_MODE = "ExtractionModes";
         public static final String PLACEMENT_MODE = "PlacementModes";
         public static final String LOCKED = "Locked";
+        public static final String VOID_OVERFLOW = "VoidOverflow";
 
         public static final String BLOCKENTITYTAG = "BlockEntityTag";
         public static final String DOCKEDSTACK = "DankNullStack";
