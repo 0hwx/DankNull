@@ -54,23 +54,48 @@ public class ModEvents {
             return;
         }
 
-        ItemStack inProgress = entityStack;
+        final int originalSize = entityStack.stackSize;
+        ItemStack remaining = entityStack;
         boolean someInteraction = false;
+        boolean voidOverflow = false;
 
         for (ItemStack dankStack : dankNulls) {
-            if (DankUtils.canDankNullAcceptItem(dankStack, entityStack)) {
-                DankNullHandler handler = DankNullHandler.fromStack(player.worldObj, dankStack);
-                ImmutableList<Integer> positions = handler.findItemStacks(entityStack);
-                for (int position : positions) {
-                    someInteraction = true;
-                    inProgress = handler.insertItem(position, inProgress, false);
+            if (remaining == null) {
+                break;
+            }
+            DankNullHandler handler = DankNullHandler.fromStack(player.worldObj, dankStack);
+            if (handler == null) {
+                continue;
+            }
+            ImmutableList<Integer> positions = handler.findItemStacks(entityStack);
+            if (positions.isEmpty()) {
+                continue;
+            }
+            someInteraction = true;
+            if (handler.isVoidOverflow()) {
+                voidOverflow = true;
+            }
+            for (int position : positions) {
+                if (remaining == null) {
+                    break;
                 }
+                remaining = handler.insertItem(position, remaining, false);
             }
         }
-        if (someInteraction) {
-            entityStack.stackSize = (0);
-            event.setResult(Event.Result.ALLOW);
 
+        if (!someInteraction) {
+            return;
+        }
+
+        if (remaining != null && voidOverflow) {
+            remaining = null;
+        }
+
+        if (remaining == null) {
+            entityStack.stackSize = 0;
+            event.setResult(Event.Result.ALLOW);
+        } else if (remaining.stackSize < originalSize) {
+            entityStack.stackSize = remaining.stackSize;
         }
     }
 
