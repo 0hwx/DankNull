@@ -78,3 +78,4 @@ key.select_slot.desc=Select slot (hold and click slot)
 dn.extract_click_change.desc=%s+Click to change extraction mode
 dn.select_click_set.desc=%s+Click to set as selected item
 dn.shift_double_click.desc=Shift+Double Click to move all of this item to inventory
+dn.void.desc=Void
