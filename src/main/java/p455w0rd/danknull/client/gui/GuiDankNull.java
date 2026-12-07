@@ -73,12 +73,20 @@ public class GuiDankNull extends GuiContainer {
         return ((ContainerDankNull) inventorySlots).isDock();
     }
 
+    private String getVoidButtonText() {
+        return StatCollector.translateToLocal("dn.void.desc") + ": "
+            + (getDankNullHandler().isVoidOverflow() ? StatCollector.translateToLocal("dn.enabled.desc")
+                : StatCollector.translateToLocal("dn.disabled.desc"));
+    }
+
     @Override
     public void initGui() {
         super.initGui();
+        buttonList.clear();
+
+        buttonList.add(new GuiButton(1, guiLeft, guiTop - 20, 78, 20, getVoidButtonText()));
 
         if (Minecraft.getMinecraft().thePlayer.capabilities.isCreativeMode && tier.isCreative()) {
-            buttonList.clear();
             buttonList.add(
                 new GuiButton(
                     0,
@@ -107,6 +115,12 @@ public class GuiDankNull extends GuiContainer {
             }
             NetworkHandler
                 .sendToServer(new CChangeMode(isLocked ? CChangeMode.ChangeType.LOCK : CChangeMode.ChangeType.UNLOCK));
+        } else if (btn.id == 1) {
+            boolean newState = !dankNullHandler.isVoidOverflow();
+            dankNullHandler.setVoidOverflow(newState);
+            btn.displayString = getVoidButtonText();
+            NetworkHandler.sendToServer(
+                new CChangeMode(newState ? CChangeMode.ChangeType.VOID_ON : CChangeMode.ChangeType.VOID_OFF));
         }
     }
 
