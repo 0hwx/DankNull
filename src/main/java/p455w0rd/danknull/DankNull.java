@@ -39,8 +39,7 @@ public class DankNull {
     @Mod.EventHandler
     public void preInit(final FMLPreInitializationEvent event) {
         PROXY.preInit(event);
-        // OreDictionary.registerOre("railBed", new ItemStack(Blocks.LOG, 1, OreDictionary.WILDCARD_VALUE));
-        // OreDictionary.registerOre("railBed", new ItemStack(Blocks.BEDROCK));
+
     }
 
     @Mod.EventHandler

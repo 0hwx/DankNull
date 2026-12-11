@@ -102,7 +102,7 @@ public class DankRenderItem extends RenderItem {
 
         if (renderInFrame) {
             GL11.glScalef(1.25F, 1.25F, 1.25F);
-            // GL11.glTranslatef(0F, 0.05F, 0F);
+
             GL11.glRotatef(-90F, 0F, 1F, 0F);
         }
 
@@ -143,7 +143,7 @@ public class DankRenderItem extends RenderItem {
 
             if (renderInFrame) {
                 GL11.glScalef(0.5128205F, 0.5128205F, 0.5128205F);
-                // GL11.glTranslatef(0.0F, -0.05F, 0.0F);
+
             } else {
                 GL11.glScalef(0.5F, 0.5F, 0.5F);
             }
@@ -177,7 +177,7 @@ public class DankRenderItem extends RenderItem {
 
         if (renderInFrame) {
             GL11.glScalef(0.5128205F, 0.5128205F, 0.5128205F);
-            // GL11.glTranslatef(0.0F, -0.05F, 0.0F);
+
         } else {
             GL11.glScalef(0.5F, 0.5F, 0.5F);
         }
@@ -201,9 +201,6 @@ public class DankRenderItem extends RenderItem {
         }
     }
 
-    /**
-     * Vanilla name: renderDroppedItem
-     */
     private void render2DItemAs3D(EntityItem entity, IIcon icon, int renderCount, float partialTicks, float red,
         float green, float blue, int pass) {
         Tessellator tessellator = Tessellator.instance;
@@ -223,7 +220,7 @@ public class DankRenderItem extends RenderItem {
         float maxV = icon.getMaxV();
 
         final float halfW = 0.45F;
-        final float halfH = 0.45F; // Changed from 0.25F to 0.45F for true center
+        final float halfH = 0.45F;
 
         if (renderManager.options.fancyGraphics) {
             GL11.glPushMatrix();
@@ -294,19 +291,16 @@ public class DankRenderItem extends RenderItem {
 
             GL11.glColor4f(red, green, blue, 1.0F);
 
-            // --- DRAW FRONT FACE ---
             tessellator.startDrawingQuads();
-            tessellator.setNormal(0F, 0F, 1F); // Normal pointing forward
+            tessellator.setNormal(0F, 0F, 1F);
             tessellator.addVertexWithUV(-halfW, -halfH, 0.0D, minU, maxV);
             tessellator.addVertexWithUV(halfW, -halfH, 0.0D, maxU, maxV);
             tessellator.addVertexWithUV(halfW, halfH, 0.0D, maxU, minV);
             tessellator.addVertexWithUV(-halfW, halfH, 0.0D, minU, minV);
             tessellator.draw();
 
-            // --- DRAW BACK FACE ---
-            // We reverse the vertex order (Counter-Clockwise) so it is visible from behind
             tessellator.startDrawingQuads();
-            tessellator.setNormal(0F, 0F, -1F); // Normal pointing backward
+            tessellator.setNormal(0F, 0F, -1F);
             tessellator.addVertexWithUV(-halfW, halfH, 0.0D, minU, minV);
             tessellator.addVertexWithUV(halfW, halfH, 0.0D, maxU, minV);
             tessellator.addVertexWithUV(halfW, -halfH, 0.0D, maxU, maxV);
@@ -384,12 +378,6 @@ public class DankRenderItem extends RenderItem {
         return ret;
     }
 
-    /**
-     * Allows for a subclass to override how many rendered items appear in a "mini item 3d stack"
-     *
-     * @param stack
-     * @return
-     */
     public byte getMiniItemCount(ItemStack stack) {
         byte ret = 1;
         if (stack.stackSize > 1) ret = 2;

@@ -9,10 +9,6 @@ import net.minecraft.item.ItemStack;
 
 import p455w0rd.danknull.DankNull;
 
-/**
- * @author p455w0rd
- *
- */
 public class ModCreativeTab extends CreativeTabs {
 
     public static CreativeTabs TAB;

@@ -11,10 +11,6 @@ import cpw.mods.fml.client.IModGuiFactory;
 import cpw.mods.fml.client.config.GuiConfig;
 import p455w0rd.danknull.DankNull;
 
-/**
- * @author p455w0rd
- *
- */
 public class ModGuiFactory implements IModGuiFactory {
 
     @Override

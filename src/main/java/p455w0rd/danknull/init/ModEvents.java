@@ -35,9 +35,6 @@ import p455w0rd.danknull.network.packet.CChangeMode;
 import p455w0rd.danknull.network.packet.COpenGui;
 import p455w0rd.danknull.util.DankUtils;
 
-/**
- * @author p455w0rd
- */
 public class ModEvents {
 
     @SubscribeEvent
@@ -47,7 +44,7 @@ public class ModEvents {
         if (entityStack == null || !(player instanceof EntityPlayerMP)) {
             return;
         }
-        // Demagnetize integration
+
         if (event.item.getEntityData()
             .hasKey("PreventRemoteMovement")) {
             return;
@@ -57,27 +54,48 @@ public class ModEvents {
             return;
         }
 
-        ItemStack inProgress = entityStack;
+        final int originalSize = entityStack.stackSize;
+        ItemStack remaining = entityStack;
         boolean someInteraction = false;
+        boolean voidOverflow = false;
 
         for (ItemStack dankStack : dankNulls) {
-            if (DankUtils.canDankNullAcceptItem(dankStack, entityStack)) {
-                DankNullHandler handler = DankNullHandler.fromStack(player.worldObj, dankStack);
-                ImmutableList<Integer> positions = handler.findItemStacks(entityStack);
-                for (int position : positions) {
-                    someInteraction = true;
-                    inProgress = handler.insertItem(position, inProgress, false);
+            if (remaining == null) {
+                break;
+            }
+            DankNullHandler handler = DankNullHandler.fromStack(player.worldObj, dankStack);
+            if (handler == null) {
+                continue;
+            }
+            ImmutableList<Integer> positions = handler.findItemStacks(entityStack);
+            if (positions.isEmpty()) {
+                continue;
+            }
+            someInteraction = true;
+            if (handler.isVoidOverflow()) {
+                voidOverflow = true;
+            }
+            for (int position : positions) {
+                if (remaining == null) {
+                    break;
                 }
+                remaining = handler.insertItem(position, remaining, false);
             }
         }
-        if (someInteraction) {
-            entityStack.stackSize = (0);
+
+        if (!someInteraction) {
+            return;
+        }
+
+        if (remaining != null && voidOverflow) {
+            remaining = null;
+        }
+
+        if (remaining == null) {
+            entityStack.stackSize = 0;
             event.setResult(Event.Result.ALLOW);
-            // if (inProgress.isEmpty()) { // Only play if its empty to prevent duplicate playback
-            // player.getEntityWorld().playSound(null, player.posX, player.posY, player.posZ,
-            // SoundEvents.ENTITY_ITEM_PICKUP, player.getSoundCategory(), 0.2F, ((player.getRNG().nextFloat() -
-            // player.getRNG().nextFloat()) * 0.7F + 1.0F) * 2.0F);
-            // }
+        } else if (remaining.stackSize < originalSize) {
+            entityStack.stackSize = remaining.stackSize;
         }
     }
 
@@ -100,7 +118,7 @@ public class ModEvents {
     @SubscribeEvent
     @SideOnly(Side.CLIENT)
     public void onKeyInput(final InputEvent.KeyInputEvent event) {
-        // Ensure we aren't typing in a search bar or another GUI
+
         if (Minecraft.getMinecraft().currentScreen != null) {
             return;
         }
@@ -114,7 +132,7 @@ public class ModEvents {
             final List<ItemStack> dankNulls = DankUtils.getDankNullsForPlayer(player);
 
             if (!dankNulls.isEmpty()) {
-                // Only send the packet ONCE per press
+
                 int x = (int) Math.floor(player.posX);
                 int y = (int) Math.floor(player.posY);
                 int z = (int) Math.floor(player.posZ);
@@ -144,8 +162,6 @@ public class ModEvents {
         ItemStack heldStack = mc.thePlayer.getHeldItem();
         if (heldStack == null || !(heldStack.getItem() instanceof ItemDankNull)) return;
 
-        // Delegate to specialized handlers
-        // We return early if Middle Click handles the event to avoid redundant checks
         if (handleMiddleClickPick(mc, event, heldStack)) return;
 
         handleMouseCycling(mc, event, heldStack);

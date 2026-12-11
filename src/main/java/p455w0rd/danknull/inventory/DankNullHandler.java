@@ -40,6 +40,7 @@ public class DankNullHandler extends ItemStackHandler {
 
     private int selected = -1;
     private boolean isLocked = false;
+    private boolean voidOverflow = false;
 
     public DankNullHandler(World world, ItemStack stack, TileEntity tile) {
         super(
@@ -106,34 +107,33 @@ public class DankNullHandler extends ItemStackHandler {
         return tier;
     }
 
-    @Nonnull
+    @Nullable
     @Override
     public ItemStack extractItem(int slot, int amount, boolean simulate) {
         if (amount <= 0) return null;
         validateSlotIndex(slot);
 
         ItemStack existing = getStackInSlot(slot);
-        if (existing == null) return null;
-
-        if (getExtractionMode(slot) == ItemExtractionMode.KEEP_ALL) return null;
+        if (existing == null || existing.stackSize <= 0) return null;
 
         int keep = getExtractionMode(slot).getNumberToKeep();
-        int toExtract = Math.min(Math.min(amount, existing.getMaxStackSize()), existing.stackSize - keep);
+        if (keep == Integer.MAX_VALUE) return null;
 
-        if (existing.stackSize <= toExtract) {
-            if (!simulate) {
-                setStackInSlot(slot, null);
-            }
-            return existing;
-        }
+        int available = Math.max(0, existing.stackSize - keep);
+        if (available <= 0) return null;
+
+        int toExtract = Math.min(amount, available);
+        ItemStack extracted = ItemHandlerHelper.copyStackWithSize(existing, toExtract);
 
         if (!simulate) {
-            setStackInSlot(slot, ItemHandlerHelper.copyStackWithSize(existing, existing.stackSize - toExtract));
+            int remaining = existing.stackSize - toExtract;
+            setStackInSlot(slot, remaining > 0 ? ItemHandlerHelper.copyStackWithSize(existing, remaining) : null);
         }
-        return ItemHandlerHelper.copyStackWithSize(existing, toExtract);
+
+        return extracted;
     }
 
-    @Nonnull
+    @Nullable
     public ItemStack extractItemIngoreExtractionMode(int slot, int amount, boolean simulate) {
         return super.extractItem(slot, amount, simulate);
     }
@@ -160,10 +160,8 @@ public class DankNullHandler extends ItemStackHandler {
     public void updateSelectedSlot() {
         int sel = getSelected();
 
-        // Already valid
         if (sel >= 0 && getStackInSlot(sel) != null) return;
 
-        // Pick first non-null stack
         for (int i = 0; i < getSlots(); i++) {
             if (getStackInSlot(i) != null) {
                 setSelected(i);
@@ -171,36 +169,16 @@ public class DankNullHandler extends ItemStackHandler {
             }
         }
 
-        // Nothing found
         setSelected(-1);
     }
 
-    // this is to be used with ISidedInventory only
     public void setInventorySlotContents(int slot, ItemStack stack) {
         validateSlotIndex(slot);
-
         if (stack == null || stack.stackSize <= 0) {
             super.setStackInSlot(slot, null);
-            onContentsChanged(slot);
-            return;
+        } else {
+            super.setStackInSlot(slot, stack);
         }
-
-        for (int i = slot - 1; i >= 0; i--) {
-            ItemStack existing = getStackInSlot(i);
-            if (existing != null && ItemHandlerHelper.canItemStacksStack(existing, stack)
-                && (existing.stackSize < getSlotLimit(i))) {
-                int transferable = Math.min(stack.stackSize, getSlotLimit(i) - existing.stackSize);
-                if (transferable > 0) {
-                    existing.stackSize += transferable;
-                    stack.stackSize -= transferable;
-                    onContentsChanged(i);
-                }
-                if (stack.stackSize <= 0) return;
-            }
-        }
-
-        super.setStackInSlot(slot, stack.stackSize > 0 ? stack : null);
-        onContentsChanged(slot);
     }
 
     @Override
@@ -255,7 +233,7 @@ public class DankNullHandler extends ItemStackHandler {
             ItemStack s = getStackInSlot(i);
             if (s != null && s.getItem() instanceof ItemBlock) slots.add(i);
         }
-        // Collections.sort(slots); to check if it's need because it was used be for the refactor
+
         return slots;
     }
 
@@ -321,6 +299,15 @@ public class DankNullHandler extends ItemStackHandler {
         onContentsChanged(-1);
     }
 
+    public boolean isVoidOverflow() {
+        return voidOverflow;
+    }
+
+    public void setVoidOverflow(boolean voidOverflow) {
+        this.voidOverflow = voidOverflow;
+        onContentsChanged(-1);
+    }
+
     public boolean isLockingSupported() {
         return tier.isCreative();
     }
@@ -359,6 +346,7 @@ public class DankNullHandler extends ItemStackHandler {
         nbt.setInteger("Size", this.stacks.size());
         nbt.setInteger(NBT.SELECTEDINDEX, selected);
         nbt.setBoolean(NBT.LOCKED, isLocked);
+        nbt.setBoolean(NBT.VOID_OVERFLOW, voidOverflow);
         return nbt;
     }
 
@@ -374,10 +362,10 @@ public class DankNullHandler extends ItemStackHandler {
                 ItemStack loadedStack = ItemStack.loadItemStackFromNBT(itemTags);
                 if (loadedStack != null) {
                     if (itemTags.hasKey("DankCount", Constants.NBT.TAG_INT)) {
-                        // New saves
+
                         loadedStack.stackSize = itemTags.getInteger("DankCount");
                     } else if (itemTags.hasKey("Count", Constants.NBT.TAG_INT)) {
-                        // Migrate old saves
+
                         loadedStack.stackSize = itemTags.getInteger("Count");
                     }
                 }
@@ -402,6 +390,7 @@ public class DankNullHandler extends ItemStackHandler {
         }
         selected = nbt.getInteger(NBT.SELECTEDINDEX);
         isLocked = nbt.getBoolean(NBT.LOCKED);
+        voidOverflow = nbt.getBoolean(NBT.VOID_OVERFLOW);
 
         this.onLoad();
     }
@@ -436,8 +425,8 @@ public class DankNullHandler extends ItemStackHandler {
         public static final String EXTRACTION_MODE = "ExtractionModes";
         public static final String PLACEMENT_MODE = "PlacementModes";
         public static final String LOCKED = "Locked";
+        public static final String VOID_OVERFLOW = "VoidOverflow";
 
-        // for the tile
         public static final String BLOCKENTITYTAG = "BlockEntityTag";
         public static final String DOCKEDSTACK = "DankNullStack";
     }

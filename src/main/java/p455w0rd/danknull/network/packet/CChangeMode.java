@@ -128,6 +128,13 @@ public class CChangeMode implements IPacket {
                 handler.setLocked(false);
                 break;
 
+            case VOID_ON:
+                handler.setVoidOverflow(true);
+                break;
+            case VOID_OFF:
+                handler.setVoidOverflow(false);
+                break;
+
             case ORE_ON:
                 handler.setOre(slot, true);
                 break;
@@ -185,10 +192,11 @@ public class CChangeMode implements IPacket {
         PLACE_KEEP_1,
         PLACE_KEEP_16,
         PLACE_KEEP_64,
-        PLACE_KEEP_NONE;
+        PLACE_KEEP_NONE,
+        VOID_ON,
+        VOID_OFF;
 
-        public static ChangeType[] VALUES = values(); // Learned this from McJty..if your Enum won't be modified later,
-                                                      // cache the values
+        public static ChangeType[] VALUES = values();
 
     }
 }
