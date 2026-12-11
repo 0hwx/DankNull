@@ -18,6 +18,8 @@ import p455w0rd.danknull.util.inv.ItemHandlerHelper;
 
 public abstract class ContainerDankNull extends Container {
 
+    private static final int PLAYER_MAIN_SLOTS = 36;
+
     protected final EntityPlayer player;
 
     public ContainerDankNull(final EntityPlayer player) {
@@ -233,10 +235,17 @@ public abstract class ContainerDankNull extends Container {
         return moved;
     }
 
+    private int getPlayerMainSlotCount(EntityPlayer playerIn) {
+        return Math.min(PLAYER_MAIN_SLOTS, playerIn.inventory.mainInventory.length);
+    }
+
     private int getPlayerCapacity(EntityPlayer playerIn, ItemStack stack) {
         int limit = Math.min(playerIn.inventory.getInventoryStackLimit(), stack.getMaxStackSize());
         int total = 0;
-        for (ItemStack existing : playerIn.inventory.mainInventory) {
+        ItemStack[] main = playerIn.inventory.mainInventory;
+        int slotCount = getPlayerMainSlotCount(playerIn);
+        for (int i = 0; i < slotCount; i++) {
+            ItemStack existing = main[i];
             if (existing == null) {
                 total += limit;
             } else if (ItemHandlerHelper.canItemStacksStack(existing, stack)) {
@@ -249,9 +258,10 @@ public abstract class ContainerDankNull extends Container {
     private ItemStack insertIntoPlayerInventory(EntityPlayer playerIn, ItemStack stack) {
         ItemStack remaining = stack.copy();
         ItemStack[] main = playerIn.inventory.mainInventory;
+        int slotCount = getPlayerMainSlotCount(playerIn);
         int limit = Math.min(playerIn.inventory.getInventoryStackLimit(), remaining.getMaxStackSize());
 
-        for (int i = 0; i < main.length && remaining.stackSize > 0; i++) {
+        for (int i = 0; i < slotCount && remaining.stackSize > 0; i++) {
             ItemStack existing = main[i];
             if (existing != null && ItemHandlerHelper.canItemStacksStack(existing, remaining)) {
                 int space = limit - existing.stackSize;
@@ -263,7 +273,7 @@ public abstract class ContainerDankNull extends Container {
             }
         }
 
-        for (int i = 0; i < main.length && remaining.stackSize > 0; i++) {
+        for (int i = 0; i < slotCount && remaining.stackSize > 0; i++) {
             if (main[i] == null) {
                 int moved = Math.min(limit, remaining.stackSize);
                 main[i] = ItemHandlerHelper.copyStackWithSize(remaining, moved);
