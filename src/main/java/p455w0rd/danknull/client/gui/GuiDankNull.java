@@ -49,7 +49,7 @@ import yalter.mousetweaks.api.MouseTweaksIgnore;
 @MouseTweaksIgnore
 public class GuiDankNull extends GuiContainer {
 
-    private static final long DOUBLE_CLICK_MS = 250L;
+    private static final long DOUBLE_CLICK_MS = 150L;
 
     private final DankNullTier tier;
     private ResourceLocation backgroundTexture;
