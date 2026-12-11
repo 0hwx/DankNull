@@ -1,3 +1,9 @@
+## custom-modsy-1.0.1 (2026-12-11)
+
+### Fixed
+- Items moved from the /dank/null to the inventory no longer land in the Backhand off-hand slot when it is empty.
+- Shift double click timing reduced (250ms to 150ms), so grabbing several stacks in a row no longer moves every matching item by accident.
+
 ** Version custom-modsy **
 
 * Fix item duplication when pulling from the docking station with GregTech item pipes and conveyors. Pipes now only see the extractable part of a slot (real count minus the Keep amount)
