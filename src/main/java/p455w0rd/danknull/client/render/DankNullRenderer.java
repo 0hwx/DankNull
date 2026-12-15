@@ -56,7 +56,7 @@ public class DankNullRenderer implements IItemRenderer {
         ItemStack containedStack = DankUtils.getStackInSlot(item, selectedSlot);
 
         GL11.glPushMatrix();
-        // Position based on render type
+
         switch (type) {
             case EQUIPPED:
             case EQUIPPED_FIRST_PERSON:
@@ -76,7 +76,6 @@ public class DankNullRenderer implements IItemRenderer {
             GL11.glTranslatef(0.0F, -0.51F, 0.0F);
         }
 
-        // Render frame
         mc.renderEngine.bindTexture(frameTexture);
         dankModel.renderPart("Frame");
 
@@ -84,7 +83,6 @@ public class DankNullRenderer implements IItemRenderer {
             renderContainedItem(containedStack, type);
         }
 
-        // Render glass with transparency
         GL11.glEnable(GL11.GL_BLEND);
         OpenGlHelper.glBlendFunc(770, 771, 1, 0);
         mc.renderEngine.bindTexture(glassTexture);
@@ -134,7 +132,7 @@ public class DankNullRenderer implements IItemRenderer {
         }
 
         DankEntityItem entityItem = new DankEntityItem(mc.theWorld, 0, 0, 0, renderStack);
-        // the -0.1D is to center the block for rotation
+
         DankRenderItem.INSTANCE.doRender(entityItem, 0D, -0.1D, 0D, 0, 0);
         GL11.glPopAttrib();
         GL11.glPopMatrix();

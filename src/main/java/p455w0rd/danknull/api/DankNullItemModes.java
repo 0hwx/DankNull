@@ -2,9 +2,6 @@ package p455w0rd.danknull.api;
 
 import net.minecraft.util.StatCollector;
 
-/**
- * @author p455w0rd
- */
 public class DankNullItemModes {
 
     public enum ItemExtractionMode {

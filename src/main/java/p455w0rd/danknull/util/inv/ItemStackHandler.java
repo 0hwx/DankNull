@@ -32,9 +32,6 @@ public class ItemStackHandler implements IItemHandlerModifiable, INBTSerializabl
         this.stacks = Arrays.asList(stacks);
     }
 
-    /**
-     * Clears current inventory and forcibly sets size of the inventory.
-     */
     public void setSize(int size) {
         ItemStack[] stacks = new ItemStack[size];
         Arrays.fill(stacks, null);
@@ -175,10 +172,10 @@ public class ItemStackHandler implements IItemHandlerModifiable, INBTSerializabl
                 ItemStack loadedStack = ItemStack.loadItemStackFromNBT(itemTags);
                 if (loadedStack != null) {
                     if (itemTags.hasKey("DankCount", Constants.NBT.TAG_INT)) {
-                        // New saves
+
                         loadedStack.stackSize = itemTags.getInteger("DankCount");
                     } else if (itemTags.hasKey("Count", Constants.NBT.TAG_INT)) {
-                        // Migrate old saves
+
                         loadedStack.stackSize = itemTags.getInteger("Count");
                     }
                 }

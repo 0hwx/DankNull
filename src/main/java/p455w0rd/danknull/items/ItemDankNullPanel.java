@@ -9,9 +9,6 @@ import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 import p455w0rd.danknull.api.DankNullTier;
 
-/**
- * @author p455w0rd
- */
 public class ItemDankNullPanel extends Item {
 
     DankNullTier tier;

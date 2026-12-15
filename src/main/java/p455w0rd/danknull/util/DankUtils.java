@@ -58,7 +58,7 @@ public class DankUtils {
                 return stack;
             }
         }
-        // we can add baubles here
+
         return null;
     }
 
@@ -67,7 +67,7 @@ public class DankUtils {
         for (ItemStack stack : player.inventory.mainInventory) {
             if (stack != null && stack.getItem() instanceof ItemDankNull) list.add(stack);
         }
-        // we can add baubles here
+
         return list;
     }
 
@@ -84,7 +84,6 @@ public class DankUtils {
             ItemStack stack = ItemStack.loadItemStackFromNBT(itemTag);
             if (areItemStacksEqualIgnoreSize(stack, incoming)) return true;
 
-            // OreDict Check
             if (itemTag.hasKey(DankNullHandler.NBT.DANK_SETTINGS)) {
                 NBTTagCompound settings = itemTag.getCompoundTag(DankNullHandler.NBT.DANK_SETTINGS);
                 if (settings.getBoolean(DankNullHandler.NBT.OREDICT)) {

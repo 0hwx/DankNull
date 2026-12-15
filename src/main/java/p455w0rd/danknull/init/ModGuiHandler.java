@@ -14,9 +14,6 @@ import p455w0rd.danknull.inventory.container.ContainerDankNullDock;
 import p455w0rd.danknull.inventory.container.ContainerDankNullItem;
 import p455w0rd.danknull.util.DankUtils;
 
-/**
- * @author p455w0rd
- */
 public class ModGuiHandler implements IGuiHandler {
 
     public static void init() {

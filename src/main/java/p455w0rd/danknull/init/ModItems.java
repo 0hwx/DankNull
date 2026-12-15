@@ -22,10 +22,6 @@ import p455w0rd.danknull.client.render.entity.DankRenderItem;
 import p455w0rd.danknull.items.ItemDankNull;
 import p455w0rd.danknull.items.ItemDankNullPanel;
 
-/**
- * @author p455w0rd
- *
- */
 public class ModItems {
 
     public static ItemDankNull REDSTONE_DANKNULL;

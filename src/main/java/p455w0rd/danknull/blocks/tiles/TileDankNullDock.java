@@ -12,13 +12,15 @@ import net.minecraft.network.play.server.S35PacketUpdateTileEntity;
 import net.minecraft.tileentity.TileEntity;
 
 import p455w0rd.danknull.inventory.DankNullHandler;
+import p455w0rd.danknull.util.DankUtils;
+import p455w0rd.danknull.util.inv.ItemHandlerHelper;
 import p455w0rd.danknull.util.inv.ItemStackHandler;
 
 public class TileDankNullDock extends TileEntity implements ISidedInventory {
 
     private DankNullHandler cachedHandler;
+    private ItemStack cachedHandlerStack;
 
-    // the Dank inventory
     private final ItemStackHandler inventory = new ItemStackHandler(1) {
 
         @Override
@@ -28,7 +30,7 @@ public class TileDankNullDock extends TileEntity implements ISidedInventory {
 
         @Override
         public int getSlotLimit(int slot) {
-            return 1; // Only allow one item
+            return 1;
         }
     };
 
@@ -38,16 +40,22 @@ public class TileDankNullDock extends TileEntity implements ISidedInventory {
         return inventory;
     }
 
+    private void clearHandlerCache() {
+        cachedHandler = null;
+        cachedHandlerStack = null;
+    }
+
     @Nullable
     public DankNullHandler getDankHandler() {
         ItemStack dank = getDankNull();
         if (dank == null) {
-            cachedHandler = null;
+            clearHandlerCache();
             return null;
         }
 
-        if (cachedHandler == null) {
+        if (cachedHandler == null || cachedHandlerStack != dank) {
             cachedHandler = DankNullHandler.fromStack(worldObj, dank, this);
+            cachedHandlerStack = dank;
         }
         cachedHandler.updateSelectedSlot();
         return cachedHandler;
@@ -58,12 +66,13 @@ public class TileDankNullDock extends TileEntity implements ISidedInventory {
     }
 
     public void setDankNull(ItemStack stack) {
+        clearHandlerCache();
         inventory.setStackInSlot(0, stack);
-        cachedHandler = null; // force rebuild
         markDirty();
     }
 
     public void removeDankNull() {
+        clearHandlerCache();
         inventory.setStackInSlot(0, null);
     }
 
@@ -88,11 +97,26 @@ public class TileDankNullDock extends TileEntity implements ISidedInventory {
         return 0;
     }
 
+    private int getHiddenAmount(DankNullHandler handler, int slot) {
+        ItemStack real = handler.getStackInSlot(slot);
+        if (real == null) return 0;
+        int keep = handler.getExtractionMode(slot)
+            .getNumberToKeep();
+        return Math.min(keep, real.stackSize);
+    }
+
     @Override
     public ItemStack getStackInSlot(int slotIn) {
         DankNullHandler handler = getDankHandler();
         if (handler == null) return null;
-        return handler.getStackInSlot(slotIn);
+
+        ItemStack real = handler.getStackInSlot(slotIn);
+        if (real == null) return null;
+
+        int visible = real.stackSize - getHiddenAmount(handler, slotIn);
+        if (visible <= 0) return null;
+
+        return ItemHandlerHelper.copyStackWithSize(real, visible);
     }
 
     @Override
@@ -100,7 +124,7 @@ public class TileDankNullDock extends TileEntity implements ISidedInventory {
         DankNullHandler handler = getDankHandler();
         if (handler == null || worldObj.isRemote) return null;
 
-        ItemStack extracted = handler.extractItemIngoreExtractionMode(slot, amount, false);
+        ItemStack extracted = handler.extractItem(slot, amount, false);
         if (extracted != null) {
             markDirty();
         }
@@ -117,7 +141,20 @@ public class TileDankNullDock extends TileEntity implements ISidedInventory {
         DankNullHandler handler = getDankHandler();
         if (handler == null || worldObj.isRemote) return;
 
-        handler.setInventorySlotContents(slot, stack);
+        ItemStack real = handler.getStackInSlot(slot);
+        int hidden = getHiddenAmount(handler, slot);
+
+        if (stack == null || stack.stackSize <= 0) {
+            handler
+                .setInventorySlotContents(slot, hidden > 0 ? ItemHandlerHelper.copyStackWithSize(real, hidden) : null);
+        } else {
+            if (real != null && hidden > 0 && !DankUtils.areItemStacksEqualIgnoreSize(real, stack)) {
+                return;
+            }
+            ItemStack toSet = stack.copy();
+            toSet.stackSize = (int) Math.min((long) stack.stackSize + hidden, Integer.MAX_VALUE);
+            handler.setInventorySlotContents(slot, toSet);
+        }
         markDirty();
     }
 
@@ -143,7 +180,7 @@ public class TileDankNullDock extends TileEntity implements ISidedInventory {
     @Override
     public void markDirty() {
         super.markDirty();
-        if (worldObj != null) { // Shouldn't be null
+        if (worldObj != null) {
             worldObj.markBlockRangeForRenderUpdate(
                 this.xCoord,
                 this.yCoord,
@@ -182,6 +219,7 @@ public class TileDankNullDock extends TileEntity implements ISidedInventory {
     @Override
     public void readFromNBT(NBTTagCompound compound) {
         super.readFromNBT(compound);
+        clearHandlerCache();
         inventory.deserializeNBT(compound.getCompoundTag("Inventory"));
     }
 
@@ -192,7 +230,7 @@ public class TileDankNullDock extends TileEntity implements ISidedInventory {
     }
 
     @Override
-    public int[] getAccessibleSlotsFromSide(int p_94128_1_) {
+    public int[] getAccessibleSlotsFromSide(int side) {
         int[] slots = new int[getSizeInventory()];
         for (int i = 0; i < slots.length; i++) {
             slots[i] = i;
@@ -201,12 +239,13 @@ public class TileDankNullDock extends TileEntity implements ISidedInventory {
     }
 
     @Override
-    public boolean canInsertItem(int p_102007_1_, ItemStack p_102007_2_, int p_102007_3_) {
+    public boolean canInsertItem(int slot, ItemStack stack, int side) {
         return true;
     }
 
     @Override
-    public boolean canExtractItem(int p_102008_1_, ItemStack p_102008_2_, int p_102008_3_) {
-        return true;
+    public boolean canExtractItem(int slot, ItemStack stack, int side) {
+        DankNullHandler handler = getDankHandler();
+        return handler != null && handler.extractItem(slot, 1, true) != null;
     }
 }

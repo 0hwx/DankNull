@@ -18,10 +18,6 @@ import p455w0rd.danknull.blocks.tiles.TileDankNullDock;
 import p455w0rd.danknull.init.ModBlocks;
 import p455w0rd.danknull.inventory.DankNullHandler;
 
-/**
- * @author p455w0rd
- *
- */
 public class WAILADankNullDockProvider implements IWailaDataProvider {
 
     @Override
@@ -51,7 +47,6 @@ public class WAILADankNullDockProvider implements IWailaDataProvider {
             ItemStack dockedDankNull = dankDock.getDankNull();
             if (dockedDankNull != null) {
 
-                // Tier color and name
                 EnumChatFormatting colorCode = DankNullTier.Rarities.getRarityFromMeta(
                     DankNullTier.getTier(dockedDankNull)
                         .ordinal()).rarityColor;
@@ -61,7 +56,6 @@ public class WAILADankNullDockProvider implements IWailaDataProvider {
                 if (handler != null) {
                     int selectedIndex = handler.getSelected();
 
-                    // Safety check: ensure the slot exists (prevents the 'Slot X not in range' crash in WAILA)
                     if (selectedIndex >= 0 && selectedIndex < handler.getSlots()) {
                         ItemStack selectedStack = handler.getStackInSlot(selectedIndex);
                         if (selectedStack != null) {

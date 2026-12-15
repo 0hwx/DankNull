@@ -4,10 +4,6 @@ import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.entity.player.InventoryPlayer;
 import net.minecraft.item.ItemStack;
 
-/**
- * Exposes the player inventory WITHOUT the armor inventory as IItemHandler. Also takes care of inserting/extracting
- * having the same logic as picking up items.
- */
 public class PlayerMainInvWrapper extends RangedWrapper {
 
     private final InventoryPlayer inventoryPlayer;
@@ -21,7 +17,7 @@ public class PlayerMainInvWrapper extends RangedWrapper {
     public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) {
         ItemStack rest = super.insertItem(slot, stack, simulate);
         if (rest == null || rest.stackSize != stack.stackSize) {
-            // the stack in the slot changed, animate it
+
             ItemStack inSlot = getStackInSlot(slot);
             if (inSlot != null) {
                 if (getInventoryPlayer().player.worldObj.isRemote) {

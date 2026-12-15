@@ -4,9 +4,6 @@ import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.inventory.IInventory;
 import net.minecraft.inventory.Slot;
 
-/**
- * @author p455w0rd
- */
 public class SlotLocked extends Slot {
 
     private final boolean locked;

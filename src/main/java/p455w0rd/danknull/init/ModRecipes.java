@@ -9,12 +9,8 @@ import net.minecraftforge.oredict.ShapedOreRecipe;
 import cpw.mods.fml.common.registry.GameRegistry;
 import p455w0rd.danknull.recipes.RecipeDankNullUpgrade;
 
-/**
- * @author p455w0rd
- */
 public class ModRecipes {
 
-    // spotless:off
     public static void init() {
         addPanelRecipe(ModItems.REDSTONE_PANEL, Items.redstone, DankColor.RED);
         addPanelRecipe(ModItems.LAPIS_PANEL, "gemLapis", DankColor.BLUE);
@@ -31,24 +27,38 @@ public class ModRecipes {
         registerTier(ModItems.DIAMOND_DANKNULL, ModItems.DIAMOND_PANEL, ModItems.GOLD_DANKNULL);
         registerTier(ModItems.EMERALD_DANKNULL, ModItems.EMERALD_PANEL, ModItems.DIAMOND_DANKNULL);
 
-        GameRegistry.addRecipe(new ShapedOreRecipe(new ItemStack(ModBlocks.DANKNULL_DOCK),
-            "aba", "bcb", "aba", 'a', Items.emerald, 'b', Items.redstone, 'c', Blocks.obsidian));
+        GameRegistry.addRecipe(
+            new ShapedOreRecipe(
+                new ItemStack(ModBlocks.DANKNULL_DOCK),
+                "aba",
+                "bcb",
+                "aba",
+                'a',
+                Items.emerald,
+                'b',
+                Items.redstone,
+                'c',
+                Blocks.obsidian));
     }
 
-    /**
-     * Helper to register both recipes for a tier at once.
-     */
     private static void registerTier(Object output, Object panel, Object previousTier) {
         addBaseCraft(output, panel);
         addUpgradeCraft(output, panel, previousTier);
     }
 
     private static void addPanelRecipe(Object output, Object material, DankColor color) {
-        GameRegistry.addRecipe(new ShapedOreRecipe(new ItemStack((Item) output),
-            "aca", "cbc", "aca",
-            'a', material,
-            'c', Blocks.coal_block,
-            'b', new ItemStack(Blocks.stained_glass_pane, 1, color.getMeta())));
+        GameRegistry.addRecipe(
+            new ShapedOreRecipe(
+                new ItemStack((Item) output),
+                "aca",
+                "cbc",
+                "aca",
+                'a',
+                material,
+                'c',
+                Blocks.coal_block,
+                'b',
+                new ItemStack(Blocks.stained_glass_pane, 1, color.getMeta())));
     }
 
     private static void addBaseCraft(Object output, Object panel) {
@@ -56,9 +66,17 @@ public class ModRecipes {
     }
 
     private static void addUpgradeCraft(Object output, Object panel, Object previousTier) {
-        GameRegistry.addRecipe(new RecipeDankNullUpgrade(new ItemStack((Item) output), " a ", "aba", " a ", 'a', panel, 'b', previousTier));
+        GameRegistry.addRecipe(
+            new RecipeDankNullUpgrade(
+                new ItemStack((Item) output),
+                " a ",
+                "aba",
+                " a ",
+                'a',
+                panel,
+                'b',
+                previousTier));
     }
-    // spotless:on
 
     public enum DankColor {
 

@@ -31,9 +31,6 @@ import p455w0rd.danknull.inventory.DankNullHandler;
 import p455w0rd.danknull.network.NetworkHandler;
 import p455w0rd.danknull.network.packet.COpenGui;
 
-/**
- * @author p455w0rd
- */
 public class ItemDankNull extends Item {
 
     private final DankNullTier tier;
@@ -89,7 +86,7 @@ public class ItemDankNull extends Item {
         final ItemStack stack = player.getHeldItem();
 
         if (world.isRemote) {
-            // if (player.isSneaking() && getBlockUnderPlayer(player) != Blocks.air) {
+
             if (player.isSneaking()) {
                 int x = (int) Math.floor(player.posX);
                 int y = (int) Math.floor(player.posY);
@@ -98,14 +95,6 @@ public class ItemDankNull extends Item {
             }
         }
 
-        // else if (Mods.EXTRA_UTILITIES_2.isLoaded() && ExtraUtilities.isAngelBlockSelected(stack)) {
-        // if (!world.isRemote) {
-        // return ExtraUtilities.tryPlaceAngelBlock(stack, player, hand);
-        // } else {
-        // player.swingArm(hand);
-        // }
-        // }
-        // }
         return stack;
     }
 
@@ -142,8 +131,6 @@ public class ItemDankNull extends Item {
         float hitX, float hitY, float hitZ) {
         if (!(stack.getItem() instanceof ItemDankNull)) return false;
 
-        // if (player.isSneaking() && blockUnderPlayer != Blocks.air && selectedBlock != null && blockUnderPlayer !=
-        // selectedBlock) {
         if (player.isSneaking()) {
             if (world.isRemote) {
                 NetworkHandler.sendToServer(new COpenGui(ModGuiHandler.GUIType.DANKNULL, x, y, z));
@@ -170,40 +157,20 @@ public class ItemDankNull extends Item {
 
             if (!placed) return false;
 
-            // increment the stack size so it does not get consumed
             if (player.capabilities.isCreativeMode) {
                 ++stored.stackSize;
             }
 
-            // remove the item from the dank is it's stack size is 0
             if (stored.stackSize <= 0) {
                 handler.setStackInSlot(selected, null);
-                // update the index so we can place the next item
+
                 handler.updateSelectedSlot();
             }
 
             DankNullHandler.saveDank(stack, handler);
             return true;
         }
-        //
-        // if (isFluidContainer(stored)) {
-        //
-        // if (placeFluid(world, player, stored)) {
-        //
-        // if (!player.capabilities.isCreativeMode) {
-        // handler.consumeForPlacement(selected);
-        //// handler.extractItem(selected, 1, false);
-        // DankNullHandler.saveDank(stack, handler);
-        //
-        // // Give empty bucket
-        // ItemStack empty = FluidContainerRegistry.drainFluidContainer(stored);
-        // if (empty != null) {
-        // player.inventory.addItemStackToInventory(empty);
-        // }
-        // }
-        // return true;
-        // }
-        // }
+
         return false;
     }
 

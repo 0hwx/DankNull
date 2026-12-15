@@ -7,9 +7,8 @@ import net.minecraft.inventory.Slot;
 import net.minecraft.item.ItemStack;
 
 import codechicken.nei.guihook.IContainerTooltipHandler;
+import p455w0rd.danknull.inventory.slot.SlotDankNull;
 
-// doing it like this because some mods like "waila" add their own tooltips so we must register after them to be able to
-// clear the list correctly
 public class NEITooltipHandler implements IContainerTooltipHandler {
 
     @Override
@@ -25,11 +24,10 @@ public class NEITooltipHandler implements IContainerTooltipHandler {
     @Override
     public List<String> handleItemTooltip(GuiContainer gui, ItemStack itemstack, int mousex, int mousey,
         List<String> currenttip) {
-        if (gui instanceof GuiDankNull guiDankNull) {
+        if (itemstack != null && gui instanceof GuiDankNull guiDankNull) {
             Slot s = guiDankNull.getSlotAtPosition(mousex, mousey);
-            if (s instanceof Slot) {
-                guiDankNull.renderToolTip(itemstack, mousex, mousey);
-                currenttip.clear();
+            if (s instanceof SlotDankNull && s.getHasStack()) {
+                guiDankNull.appendDankNullLines(currenttip, s, itemstack);
             }
         }
         return currenttip;

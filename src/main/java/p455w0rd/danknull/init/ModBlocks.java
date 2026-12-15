@@ -7,10 +7,6 @@ import cpw.mods.fml.common.registry.GameRegistry;
 import p455w0rd.danknull.blocks.BlockDankNullDock;
 import p455w0rd.danknull.items.ItemBlockDankNullDock;
 
-/**
- * @author p455w0rd
- *
- */
 public class ModBlocks {
 
     public static BlockDankNullDock DANKNULL_DOCK;
